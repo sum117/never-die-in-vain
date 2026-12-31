@@ -929,7 +929,8 @@ func problem(id: String, text: String) -> void:
 
 
 ## A problem in the file at `path`, for the mod it came from: the one whose whole file is used and those with a patch on it. With
-## more than one, only those that write `key` ("tank.hp": a "tank" with a "hp" in it, anywhere in the file; when any does). None (the game's own file): nothing.
+## more than one, only those that write `key` ("tank.hp": a "tank" with a "hp" in it, or a record of that "id", anywhere in the file; when any does).
+## None (the game's own file): nothing.
 func problem_in(path: String, text: String, key := "") -> void:
 	if active.is_empty():
 		return
@@ -955,6 +956,8 @@ static func _writes(d: Variant, key: PackedStringArray) -> bool:
 		return (d as Array).any(func(x): return _writes(x, key))
 	if not d is Dictionary:
 		return false
+	if str((d as Dictionary).get("id", "")) == ".".join(key):
+		return true
 	var at: Variant = d
 	for k in key:
 		if not (at is Dictionary and (at as Dictionary).has(k)):
@@ -1017,6 +1020,7 @@ func look_over() -> void:
 	_script("beta_classes").ids()
 	_script("beta_big").ids()
 	_script("servo_strain").num_move("")
+	_script("cosmetics").items()
 	var n := 0
 	for id in problems:
 		n += (problems[id] as Array).size()

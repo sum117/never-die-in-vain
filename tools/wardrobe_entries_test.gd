@@ -1,0 +1,145 @@
+extends SceneTree
+## A MOD'S MISTAKES IN THE WARDROBE (scripts/cosmetics.gd _usable): every field of an item left out or given each wrong kind of
+## value, all in one catalogue. The WARDROBE and the COMMISSARY open without a script error, and what the WARDROBE lists is worn.
+##   godot --headless --audio-driver Dummy --path . -s tools/wardrobe_entries_test.gd
+## Prints WARDROBE ENTRIES lines and PASS or FAIL last; exit 1 on a failure.
+
+class Errors extends Logger:
+	var got := {}
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _e: bool, type: int, _b: Array[ScriptBacktrace]) -> void:
+		if type != ERROR_TYPE_WARNING:
+			got["%s:%d %s: %s" % [file.get_file(), line, function, rationale if rationale != "" else code]] = true
+
+const HERS := "res://assets/wardrobe/jackets/jacket_varsity_f.glb"
+const HIS := "res://assets/wardrobe/jackets/jacket_varsity_m.glb"
+const GOOD := {
+	"jacket": {"name": "Z", "slot": "jacket", "tier": "starter", "price": 5, "desc": "", "fitted": true, "cuts": {"master_": HERS, "msf_": HERS, "m_": HIS, "msm_": HIS}},
+	"head": {"name": "Z", "slot": "head", "tier": "starter", "price": 5, "desc": "", "bodies": ["female", "male"], "model": "res://assets/wardrobe/hats/hat_boonie.glb"},
+	"eyes": {"name": "Z", "slot": "eyes", "tier": "starter", "price": 5, "desc": "", "model": "res://assets/wardrobe/eyes/glasses_plain.glb"}}
+const WRONG := [null, true, false, 0, 1.5, -5, "", "x", "true", "res://no_such.glb", "res://data/wardrobe.json", "res://assets/pilots/set4/masks/apose_web_rigged_iris.png", [], ["x"], ["male", 5], [1], [null], {}, {"x": 1}, {"master_": null}, {"m_": 5}]
+const OUTFITS := ["casual", "hardsuit"]
+var S4: GDScript
+var Cos: GDScript
+var errors := Errors.new()
+var seen := {}
+var bad := 0
+var n := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _ok(good: bool, what: String) -> void:
+	n += 1
+	if not good:
+		bad += 1
+		print("WARDROBE ENTRIES FAIL: ", what)
+
+
+func _run() -> void:
+	S4 = load("res://scripts/set4_pilot.gd")
+	Cos = load("res://scripts/cosmetics.gd")
+	var game: int = Cos.items().size()
+	_ok(game > 20, "the game's own items: %d" % game)
+	var all: Array = [null, 5, "x", [], {}, {"id": 5}, {"id": ""}]
+	for slot: String in GOOD:
+		all.append(_with(GOOD[slot], "id", slot + " good"))
+		for k: String in GOOD[slot].keys() + ["bodies", "fitted", "fit", "story", "render", "fx"]:
+			var e: Dictionary = _with(GOOD[slot], "id", "%s without %s" % [slot, k])
+			e.erase(k)
+			all.append(e)
+			for v in WRONG:
+				all.append(_with(_with(GOOD[slot], k, v), "id", "%s %s = %s" % [slot, k, JSON.stringify(v)]))
+	# the cuts: each of the four there, left out, or its file gone; keys as mods have them
+	for i in 81:
+		var cuts := {}
+		var k := i
+		for p: String in GOOD.jacket.cuts:
+			if k % 3:
+				cuts[p] = GOOD.jacket.cuts[p] if k % 3 == 1 else "res://no_such.glb"
+			k /= 3
+		all.append(_with(_with(GOOD.jacket, "cuts", cuts), "id", "cuts %d" % i))
+	for keys in [["master", "msf"], ["m", "msm"], ["master_bob"], ["m_crewcut"], ["hsd_"], ["doge"], [""], ["m_", "doge_"]]:
+		var cuts := {}
+		for k: String in keys:
+			cuts[k] = HIS if k.begins_with("m_") or k in ["m", "msm"] else HERS
+		all.append(_with(_with(GOOD.jacket, "cuts", cuts), "id", "keys %s" % [keys]))
+	all.append(_with(_with(GOOD.jacket, "cuts", {"master_": GOOD.head.model, "msf_": HERS}), "id", "one cut has no jacket mesh"))
+	all.append(_with(_with(GOOD.jacket, "cuts", {"msf_": GOOD.head.model}), "id", "no jacket mesh"))
+	all = JSON.parse_string(JSON.stringify(all))  # (the types a file gives)
+
+	var mods := root.get_node("Mods")
+	mods.replaces("")
+	for f in [HERS, HIS, GOOD.head.model, GOOD.eyes.model]:
+		mods._own[f] = true  # (as a mod's files, which are opened)
+	OS.add_logger(errors)
+	Cos._cat["items"] = Cos.items() + all.filter(Cos._usable)
+	for it in Cos.items():
+		Cos._items[it.id] = it
+	for id in ["jacket good", "head good", "eyes good", "head bodies = [\"x\"]", "jacket fitted = \"true\"", "jacket desc = 5", "keys [\"master\", \"msf\"]", "keys [\"m\", \"msm\"]", "keys [\"master_bob\"]", "one cut has no jacket mesh"]:
+		_ok(id.contains("= 5") or not Cos.item(id).is_empty(), "%s: left out" % id)
+	for id in ["jacket without name", "jacket cuts = null", "head model = \"x\"", "eyes without model", "cuts 0", "keys [\"doge\"]", "no jacket mesh"]:
+		_ok(Cos.item(id).is_empty(), "%s: kept" % id)
+	_ok(Cos.item("one cut has no jacket mesh").get("cuts", {}).keys() == ["msf_"], "a cut with no jacket mesh is kept")
+	_ok(Cos.item("keys [\"m_\", \"doge_\"]").get("cuts", {}).has("doge_"), "the dog's own cut beside the men's is left out")
+	var pilots := root.get_node("Pilots")
+	var listed := {}
+	for b in ["female", "male"]:
+		pilots.account = {"wardrobe": {}}
+		pilots.me = {"look": _look(b, {})}
+		var w = load("res://scripts/wardrobe.gd").new()
+		root.add_child(w)
+		for slot: String in GOOD:
+			w.select_slot(slot)
+			var ids: Array = w._grid.get_children().filter(func(c): return not c.is_queued_for_deletion()).map(func(c): return String(c.get_meta("id")))
+			ids.erase("")
+			for id in ids.slice(-3):
+				w.pick(id)
+			w.pick("")
+			for id in ids:
+				listed[id] = true
+				_ok(OUTFITS.any(func(o): return _worn(b, slot, id, o)), "%s: the WARDROBE lists it for the %s one, and it isn't worn" % [id, b])
+		w.free()
+	_ok(_worn("male", "jacket", "keys [\"m\", \"msm\"]", "hardsuit"), "\"msm\" isn't taken for msm_")
+	var q = load("res://scripts/iso_quarters.gd").new(null)
+	q.cat = mods.read_json(q.CAT)
+	q.save = {"owned": [], "credits": 999}
+	var sold: Array = q.shop_items().filter(func(s): return String(s.id).begins_with("cos:")).map(func(s): return String(s.id).substr(4))
+	q.free()
+	_ok(sold.size() > game and sold.all(func(id): return listed.has(id)), "sold, and in nobody's WARDROBE: %s" % [sold.filter(func(id): return not listed.has(id))])
+	OS.remove_logger(errors)
+	_ok(errors.got.is_empty(), "errors:\n  " + "\n  ".join(errors.got.keys().slice(0, 12)))
+	print("WARDROBE ENTRIES %s: %d checks, %d bad (%d entries, %d usable)" % ["FAIL" if bad else "PASS", n, bad, all.size(), Cos.items().size() - game])
+	quit(1 if bad else 0)
+
+
+func _with(e: Dictionary, k: String, v) -> Dictionary:
+	var out := e.duplicate(true)
+	out[k] = v
+	return out
+
+
+func _look(body: String, cos: Dictionary) -> Dictionary:
+	return {"body": body, "refined": true, "set4_hair": "bob" if body == "female" else "crewcut", "cos": cos}
+
+
+## Whether the pilot has it on. Where a jacket isn't, the hardsuit's armour is. (Items that differ in words only: worn once.)
+func _worn(body: String, slot: String, id: String, outfit: String) -> bool:
+	var it: Dictionary = Cos.item(id).duplicate()
+	for k in ["id", "name", "desc", "price", "tier", "story", "render", "fx"]:
+		it.erase(k)
+	var key := JSON.stringify([body, outfit, it])
+	if seen.has(key):
+		return seen[key]
+	var look := _look(body, {slot: id})
+	var p = S4.new()
+	root.add_child(p)
+	p.build(S4.path_for(look, outfit))
+	p.wear(look)
+	var on: bool = p._sk.get_node_or_null({"jacket": "jacket_mesh", "head": "HatAt", "eyes": "EyesAt"}[slot]) != null
+	if not on and outfit == "hardsuit":
+		_ok(p._path.get_file().begins_with(S4.PREFIX[body].hardsuit), "%s: no jacket, and the armour is off" % id)
+	p.free()
+	seen[key] = on
+	return on

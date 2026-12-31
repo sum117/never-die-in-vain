@@ -13,7 +13,7 @@ static var _roots := {}
 ## out: both).
 static func fits(item: Dictionary, body: String) -> bool:
 	if item.get("slot") == "jacket" and item.get("cuts") is Dictionary:
-		return Set4Pilot.PREFIX[body].values().any(func(prefix): return item.cuts.has(prefix))
+		return item.cuts.keys().any(func(k): return Set4Pilot.PREFIX[body].values().any(func(prefix): return k.begins_with(prefix)))
 	return not item.get("bodies") is Array or body in item.bodies
 
 

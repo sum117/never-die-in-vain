@@ -61,11 +61,84 @@ static func _load() -> void:
 	if not _cat.is_empty():
 		return
 	var d = Mods.read_json(CATALOGUE)
-	_cat = d if d is Dictionary else {"items": []}
-	for it in _cat.get("items", []):
-		_items[String(it["id"])] = it
+	_cat = d if d is Dictionary else {}
+	_cat["items"] = (_cat["items"] as Array).filter(_usable) if _cat.get("items") is Array else []
+	for it in _cat["items"]:
+		_items[it.id] = it
 	var x = JSON.parse_string(FileAccess.get_file_as_string(ATLAS_INDEX))
 	_index = x if x is Dictionary else {}
+
+
+## Whether the game can use an item. What it can't read in one it can is taken out of it here, so nothing that reads an item checks
+## it again. A mod's mistakes, each said in the log and on the MODS page.
+static func _usable(it) -> bool:
+	var id = it.get("id") if it is Dictionary else null
+	if not id is String or id == "":
+		return _note("an item", "has no \"id\": left out")
+	for k in ["name", "slot", "tier"]:
+		if not it.get(k) is String:
+			return _note(id, "needs a \"%s\", in text: left out" % k)
+	for k in ["desc", "story", "render", "fx"]:
+		if it.has(k) and not it[k] is String:
+			_drop(it, k, "must be text")
+	if it.has("price") and not (it.price is float or it.price is int):
+		_drop(it, "price", "must be a number")
+	if it.has("fitted") and not it.fitted is bool:
+		_drop(it, "fitted", "must be true or false")
+	if it.has("bodies"):
+		var known: Array = it.bodies.filter(func(b): return b is String and Set4Pilot.PREFIX.has(b)) if it.bodies is Array else []
+		if known.is_empty():
+			_drop(it, "bodies", "must be a list with \"female\" or \"male\"")
+		elif known != it.bodies:
+			it.bodies = known
+			_note(id, "\"bodies\" can hold \"female\" and \"male\": the rest left out")
+	if it.slot == "jacket":
+		return _cuts(it)
+	if it.slot in ["head", "eyes"] and not _model(it.get("model")):
+		return _note(id, "\"model\" isn't a model the game can find: left out")
+	return true
+
+
+## A jacket's cuts, by the start of a pilot model's name ("master_"; "master" is taken for it): those the game can use. One for the
+## dog's or the frog's file alone goes with the men's.
+static func _cuts(it: Dictionary) -> bool:
+	var pre: Array = Set4Pilot.PREFIX.female.values() + Set4Pilot.PREFIX.male.values()
+	var out := {}
+	var worn := false
+	for k: String in (it.cuts if it.get("cuts") is Dictionary else {}):
+		var p := k + "_" if k + "_" in pre else k
+		var base := pre.any(func(x): return p.begins_with(x))
+		if not base and (p == "" or not Set4Pilot.PETS.values().any(func(f): return f.begins_with(p))):
+			_note(it.id, "cuts \"%s\" isn't a pilot model's (master_, msf_, m_, msm_): left out" % k.substr(0, 40))
+		elif not _model(it.cuts[k], "jacket"):
+			_note(it.id, "cuts \"%s\": %s isn't there, or has no mesh named \"jacket..\": left out" % [k, str(it.cuts[k]).substr(0, 120)])
+		else:
+			out[p] = it.cuts[k]
+			worn = worn or base
+	it["cuts"] = out
+	return worn or _note(it.id, "a jacket with no \"cuts\" the game can use: left out")
+
+
+## Whether there's a model at a path, with a mesh whose name begins so. A mod's own is opened to see (the game's aren't: a second's work).
+static func _model(path, mesh := "") -> bool:
+	if not path is String or not ResourceLoader.exists(path, "PackedScene") or path.get_extension().to_lower() in Mods.RAW_IMG:  # (exists() takes an imported picture for one)
+		return false
+	if not Mods.replaces(path):
+		return true
+	var ps := load(path) as PackedScene
+	var st := ps.get_state() if ps != null else null
+	return st != null and range(st.get_node_count()).any(func(i): return st.get_node_type(i) == &"MeshInstance3D" and String(st.get_node_name(i)).begins_with(mesh))
+
+
+static func _drop(it: Dictionary, key: String, why: String) -> void:
+	it.erase(key)
+	_note(it.id, "\"%s\" %s: left out" % [key, why])
+
+
+static func _note(id: String, s: String) -> bool:
+	print("WARDROBE: %s %s" % [id, s])
+	Mods.problem_in(CATALOGUE, "%s %s" % [id, s], id)
+	return false
 
 
 static func items() -> Array:

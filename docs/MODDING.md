@@ -254,6 +254,9 @@ men's. The WARDROBE offers a jacket only to pilots it has a cut for, so this one
 modelled it; without it the game makes it a little wider and higher at the shoulders. The dog and the frog wear the men's cut,
 always reshaped to them.
 
+A mistake never closes the WARDROBE: an item with no `name`, `slot` or `tier`, or no model or cut whose file is there, is left
+out, and so is a field of the wrong kind. Each is named under your mod on the MODS page, and in the log (`WARDROBE: ...`).
+
 - **Only files that exist:** a patch for a file neither the game nor a loaded mod has is skipped; a new file goes in
   whole, at its own path. Only `.json` files under `data/`.
 - **Never a crash:** a patch that isn't JSON, names no file, sits outside `patches/<id>/data/`, puts `__merge_by_id`

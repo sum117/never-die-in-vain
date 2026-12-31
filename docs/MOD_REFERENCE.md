@@ -6196,6 +6196,7 @@ Notes:
 
 - Every game reader goes through Mods.read_json (tools/patch_check.gd reads it raw only to compare).
 - The COMMISSARY lists every item of the four slots with its price; an item with no price shows but can't be bought.
+- An item with no name, slot or tier, or no model or cut whose file is there, is left out, and so is a field of the wrong kind; the MODS page names each.
 - Acc items can be bought and put on in the WARDROBE, but nothing draws them on the pilot yet.
 - A new hat model carries its fit on the item: an items[].fit object (same keys as assets/wardrobe/hats/hat_fits.json, which holds the built-in hats' fits), so a hat mod is a plain patch and two hat mods don't clash. A hat with no usable fit is sold and worn but not drawn.
 - Other players see your worn ids (look 'cos'); a machine without the item (no such id) draws nothing for it, with no error. The file is in Mods.LOCAL_ONLY: a wardrobe mod still joins an unmodded host.

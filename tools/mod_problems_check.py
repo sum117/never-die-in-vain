@@ -19,6 +19,8 @@ FILES = {  # the broken mod's files
     P + "beta_kindz.json": {"kinds": {}},
     P + "servo_strain.json": b'{"moves": {,}}',
     P + "wardrobe.json": {"items": {"__merge_by_id": [{"name": "no id"}]}},
+    "data/wardrobe.json": {"items": [{"id": "mp_coat", "name": "MP coat", "slot": "jacket", "tier": "C", "cuts": {"master_": "res://mp_none.glb"}},
+                                     {"id": "mp_cap", "slot": "head", "tier": "C"}]},
     P + "tsf_stats/f4.json": {"move": {"runn": 2.0}, "armour": 5},
     "data/tsf_stats/f44.json": {"move": {}},
     "data/equipment/guns/mp_typo.json": b'{\n"name": "Typo",\n"stats": {"rate": 5\n',
@@ -31,6 +33,7 @@ FILES = {  # the broken mod's files
 WANT = [  # each: words one of the broken mod's lines must hold
     ("beta_kinds.json", "tank.hp ", "->"), ("beta_kinds.json", "tank.hpp", "isn't one"), ("beta_kinds.json", "tank.speed", "must be a number"),
     ("beta_kindz.json", "the game has no"), ("servo_strain.json", "not JSON (line 1:"), ("wardrobe.json", 'has no "id"'),
+    ("wardrobe.json", "mp_coat", 'cuts "master_"'), ("wardrobe.json", "mp_cap", 'needs a "name"'),
     ("tsf_stats/f4.json", "runn"), ("tsf_stats/f4.json", '"armour" must be an object'), ("tsf_stats/f44.json", "no machine is called f44"),
     ("mp_typo.json", "not JSON (line"), ("mp_gun.json", '"rate" 900'), ("mp_gun.json", '"damage" isn\'t one'), ("mp_noname.json", "skipped"),
     ("pylon_fcs.json", '"nope"'), ("mp_tree.json", "mp_n can't be researched"), ("tsf/mp_tsf/tsf.json", "skipped"),
