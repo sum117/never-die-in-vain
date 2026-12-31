@@ -132,17 +132,18 @@ static func pet_accessory(p: Set4Pilot, item: Dictionary, seat := Transform3D.ID
 		for body: MeshInstance3D in p.model.find_children("*", "MeshInstance3D", true, false):
 			if not body.skin or body.name.begins_with("jacket"):
 				continue
-			var folded := ArrayMesh.new()
+			var folded := _blank(body.mesh)
 			for i in body.mesh.get_surface_count():
 				var a := body.mesh.surface_get_arrays(i)
 				var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var was := points.duplicate()
 				for j in points.size():
 					var v := points[j]
 					if v.y > 1.755:
 						v.y = 1.755 + 0.32 * (v.y - 1.755)
 						points[j] = v
 				a[Mesh.ARRAY_VERTEX] = points
-				_surface(folded, body.mesh, i, a)
+				_surface(folded, body.mesh, i, a, _shapes(folded, body.mesh, i, was, points))
 			body.mesh = folded
 	var key := file + str(item.id)
 	var sk := p._sk
@@ -213,13 +214,19 @@ static func _shape(v: Vector3, file: String, male: bool, cloth: bool) -> Vector3
 	return v
 
 
-static func _tailor(src: Mesh, file: String, male: bool, cloth: bool) -> ArrayMesh:
+## A mesh with no surface yet, for a re-cut src: its blend shapes kept (Set4Face).
+static func _blank(src: Mesh) -> ArrayMesh:
 	var dst := ArrayMesh.new()
-	var own := src as ArrayMesh  # (its blend shapes kept: Set4Face)
+	var own := src as ArrayMesh
 	if own != null:
 		dst.blend_shape_mode = own.blend_shape_mode
 		for k in own.get_blend_shape_count():
 			dst.add_blend_shape(own.get_blend_shape_name(k))
+	return dst
+
+
+static func _tailor(src: Mesh, file: String, male: bool, cloth: bool) -> ArrayMesh:
+	var dst := _blank(src)
 	for i in src.get_surface_count():
 		var arr := src.surface_get_arrays(i)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]

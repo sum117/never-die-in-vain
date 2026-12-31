@@ -70,14 +70,24 @@ func _run() -> void:
 	_ok(Face.of(three.model)._lids == [[tb, 0]], "blink with blink_l and blink_r: all three move")
 	tb.mesh = _with_shapes(tb.mesh, Mesh.BLEND_SHAPE_MODE_NORMALIZED, ["blink_l", "blink_r"])
 	_ok(Face.of(three.model)._lids == [[tb, 0], [tb, 1]], "blink_l and blink_r alone don't move")
+	# the dog under a hat: its ears folded in, its face kept
+	for mode in [Mesh.BLEND_SHAPE_MODE_NORMALIZED, Mesh.BLEND_SHAPE_MODE_RELATIVE]:
+		var dog = _pilot(S4, "res://assets/pilots/set4/doge_rigged.glb")
+		var db := _body(dog)
+		db.mesh = _with_shapes(db.mesh, mode)
+		var ears := db.mesh.get_aabb().end.y
+		dog.wear({"body": "doge", "cos": {"head": "hat_cowboy"}})
+		_ok(db.mesh.get_aabb().end.y < ears - 0.01, "the dog's ears aren't folded under a hat")
+		_ok(not Face.of(dog.model)._lids.is_empty(), "the dog's face is gone under a hat")
+		_ok(_moved(db.mesh) < 0.0001, "the dog's blink moves its body under a hat (%.4f m)" % _moved(db.mesh))
 	print("SET4 FACE %s: %d checks, %d bad" % ["FAIL" if bad else "PASS", n, bad])
 	quit(1 if bad else 0)
 
 
-func _pilot(S4: GDScript):
+func _pilot(S4: GDScript, model := MODEL):
 	var p = S4.new()
 	root.add_child(p)
-	p.build(MODEL)
+	p.build(model)
 	return p
 
 
