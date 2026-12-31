@@ -929,7 +929,7 @@ func problem(id: String, text: String) -> void:
 
 
 ## A problem in the file at `path`, for the mod it came from: the one whose whole file is used and those with a patch on it. With
-## more than one, only those that write `key` ("tank.hp": a "tank" with a "hp" in it, or a record of that "id", anywhere in the file; when any does).
+## more than one, only those that write `key` ("tank.hp": a "tank", or a record with that "id", with a "hp" in it, anywhere in the file; when any does).
 ## None (the game's own file): nothing.
 func problem_in(path: String, text: String, key := "") -> void:
 	if active.is_empty():
@@ -956,7 +956,8 @@ static func _writes(d: Variant, key: PackedStringArray) -> bool:
 		return (d as Array).any(func(x): return _writes(x, key))
 	if not d is Dictionary:
 		return false
-	if str((d as Dictionary).get("id", "")) == ".".join(key):
+	var id := str((d as Dictionary).get("id", ""))
+	if id != "" and (id == ".".join(key) or (id == ".".join(key.slice(0, -1)) and (d as Dictionary).has(key[-1]))):
 		return true
 	var at: Variant = d
 	for k in key:

@@ -152,14 +152,18 @@ static func path_for(look: Dictionary, outfit: String) -> String:
 	if h not in hairs:
 		var old: Array = FROM_OLD_M if male else FROM_OLD_F
 		h = old[posmod(int(look.get("hair_style", 0)), old.size())]
-	# Switch to the fitted medium underlayer only while wearing outerwear.
 	var pres: Dictionary = PREFIX["male" if male else "female"]
-	if outfit == "hardsuit" and ResourceLoader.exists(str(FIT.jacket(look).get("cuts", {}).get(pres["mediumsuit"], ""))):
-		outfit = "mediumsuit"
-	var pre := String(pres[outfit])
+	if outfit == "hardsuit":  # (the fitted medium underlayer, only under a jacket cut for it)
+		var under := _file_for(look, String(pres["mediumsuit"]), h)
+		if FIT.cut_for(FIT.jacket(look), under) != "":
+			return DIR + under
+	return DIR + _file_for(look, String(pres[outfit]), h)
+
+
+static func _file_for(look: Dictionary, pre: String, h: String) -> String:
 	if Set4Hat.hides_hair(look, h) and ResourceLoader.exists(DIR + pre + "cap.glb"):  # (under a hat: hat hair)
 		h = "cap"
-	return DIR + pre + h + ".glb"
+	return pre + h + ".glb"
 
 
 ## Sets a look's set 4 hairstyle (by the creator's index) and the hair colour that goes with it.

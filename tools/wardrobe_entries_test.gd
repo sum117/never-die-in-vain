@@ -12,11 +12,12 @@ class Errors extends Logger:
 
 const HERS := "res://assets/wardrobe/jackets/jacket_varsity_f.glb"
 const HIS := "res://assets/wardrobe/jackets/jacket_varsity_m.glb"
+const PICTURE := "res://assets/pilots/set4/masks/apose_web_rigged_iris.png"
 const GOOD := {
 	"jacket": {"name": "Z", "slot": "jacket", "tier": "starter", "price": 5, "desc": "", "fitted": true, "cuts": {"master_": HERS, "msf_": HERS, "m_": HIS, "msm_": HIS}},
 	"head": {"name": "Z", "slot": "head", "tier": "starter", "price": 5, "desc": "", "bodies": ["female", "male"], "model": "res://assets/wardrobe/hats/hat_boonie.glb"},
 	"eyes": {"name": "Z", "slot": "eyes", "tier": "starter", "price": 5, "desc": "", "model": "res://assets/wardrobe/eyes/glasses_plain.glb"}}
-const WRONG := [null, true, false, 0, 1.5, -5, "", "x", "true", "res://no_such.glb", "res://data/wardrobe.json", "res://assets/pilots/set4/masks/apose_web_rigged_iris.png", [], ["x"], ["male", 5], [1], [null], {}, {"x": 1}, {"master_": null}, {"m_": 5}]
+const WRONG := [null, true, false, 0, 1.5, -5, "", "x", "true", "res://no_such.glb", "res://data/wardrobe.json", PICTURE, [], ["x"], ["male", 5], [1], [null], {}, {"x": 1}, {"master_": null}, {"m_": 5}]
 const OUTFITS := ["casual", "hardsuit"]
 var S4: GDScript
 var Cos: GDScript
@@ -45,7 +46,7 @@ func _run() -> void:
 	var all: Array = [null, 5, "x", [], {}, {"id": 5}, {"id": ""}]
 	for slot: String in GOOD:
 		all.append(_with(GOOD[slot], "id", slot + " good"))
-		for k: String in GOOD[slot].keys() + ["bodies", "fitted", "fit", "story", "render", "fx"]:
+		for k: String in GOOD[slot].keys() + ["bodies", "fitted", "fit", "story", "render", "fx", "shape", "clip", "a", "glow"]:
 			var e: Dictionary = _with(GOOD[slot], "id", "%s without %s" % [slot, k])
 			e.erase(k)
 			all.append(e)
@@ -60,29 +61,38 @@ func _run() -> void:
 				cuts[p] = GOOD.jacket.cuts[p] if k % 3 == 1 else "res://no_such.glb"
 			k /= 3
 		all.append(_with(_with(GOOD.jacket, "cuts", cuts), "id", "cuts %d" % i))
-	for keys in [["master", "msf"], ["m", "msm"], ["master_bob"], ["m_crewcut"], ["hsd_"], ["doge"], [""], ["m_", "doge_"]]:
+	for keys in [["master", "msf"], ["m", "msm"], ["master_bob"], ["m_crewcut"], ["hsd_"], ["doge"], ["f", "m"], [""], ["m_", "doge_"], ["master_bob", "msf_bob"], ["msf_bob"]]:
 		var cuts := {}
 		for k: String in keys:
 			cuts[k] = HIS if k.begins_with("m_") or k in ["m", "msm"] else HERS
 		all.append(_with(_with(GOOD.jacket, "cuts", cuts), "id", "keys %s" % [keys]))
-	all.append(_with(_with(GOOD.jacket, "cuts", {"master_": GOOD.head.model, "msf_": HERS}), "id", "one cut has no jacket mesh"))
-	all.append(_with(_with(GOOD.jacket, "cuts", {"msf_": GOOD.head.model}), "id", "no jacket mesh"))
+	for f: String in [GOOD.head.model, PICTURE, "res://data/wardrobe.json"]:  # (no jacket in any)
+		all.append(_with(_with(GOOD.jacket, "cuts", {"msf_": f}), "id", "msf_ is " + f.get_file()))
+		all.append(_with(_with(GOOD.jacket, "cuts", {"master_": HERS, "msf_": f}), "id", "msf_ is %s, master_ good" % f.get_file()))
+	all.append(_with(_with(_with(GOOD.head, "model", GOOD.eyes.model), "fit", {"scale": 1, "up": 0, "fwd": 0, "pitch": 0}), "id", "a new hat with a fit"))
+	all.append(_with(_with(GOOD.head, "model", GOOD.eyes.model), "id", "a new hat with no fit"))
 	all = JSON.parse_string(JSON.stringify(all))  # (the types a file gives)
 
 	var mods := root.get_node("Mods")
 	mods.replaces("")
-	for f in [HERS, HIS, GOOD.head.model, GOOD.eyes.model]:
-		mods._own[f] = true  # (as a mod's files, which are opened)
+	mods._own[HIS] = true  # (as if a mod's: opened)
 	OS.add_logger(errors)
 	Cos._cat["items"] = Cos.items() + all.filter(Cos._usable)
 	for it in Cos.items():
 		Cos._items[it.id] = it
-	for id in ["jacket good", "head good", "eyes good", "head bodies = [\"x\"]", "jacket fitted = \"true\"", "jacket desc = 5", "keys [\"master\", \"msf\"]", "keys [\"m\", \"msm\"]", "keys [\"master_bob\"]", "one cut has no jacket mesh"]:
+	for id in ["jacket good", "head good", "eyes good", "head bodies = [\"x\"]", "jacket fitted = \"true\"", "jacket desc = 5", "keys [\"master\", \"msf\"]", "keys [\"m\", \"msm\"]", "keys [\"master_bob\"]", "msf_ is hat_boonie.glb, master_ good", "a new hat with a fit"]:
 		_ok(id.contains("= 5") or not Cos.item(id).is_empty(), "%s: left out" % id)
-	for id in ["jacket without name", "jacket cuts = null", "head model = \"x\"", "eyes without model", "cuts 0", "keys [\"doge\"]", "no jacket mesh"]:
+	for id in ["jacket without name", "jacket cuts = null", "head model = \"x\"", "eyes without model", "cuts 0", "keys [\"doge\"]", "msf_ is hat_boonie.glb", "msf_ is %s" % PICTURE.get_file(), "a new hat with no fit"]:
 		_ok(Cos.item(id).is_empty(), "%s: kept" % id)
-	_ok(Cos.item("one cut has no jacket mesh").get("cuts", {}).keys() == ["msf_"], "a cut with no jacket mesh is kept")
+	_ok(Cos.item("msf_ is hat_boonie.glb, master_ good").get("cuts", {}).keys() == ["master_"], "a cut with no jacket mesh is kept")
 	_ok(Cos.item("keys [\"m_\", \"doge_\"]").get("cuts", {}).has("doge_"), "the dog's own cut beside the men's is left out")
+	# whose mistake: the mod that wrote the field, not another with a patch on the item
+	_ok(mods._writes({"items": {"__merge_by_id": [{"id": "a.b", "name": 5}]}}, "a.b.name".split(".")) and mods._writes([{"id": "a.b"}], "a.b".split("."))
+		and not mods._writes({"items": {"__merge_by_id": [{"id": "a.b", "price": 5}]}}, "a.b.name".split(".")), "a mistake isn't given to the mod that made it")
+	_ok(Cos.item("keys [\"f\", \"m\"]").get("cuts", {}).keys() == ["m_"], "\"f\" is taken for the frog")
+	for keys in [["master_", "master_bob"], ["master_bob", "master_"]]:
+		var both := {"cuts": {keys[0]: HERS, keys[1]: HERS}}
+		_ok(S4.FIT.cut_for(both, "master_bob.glb") == "master_bob" and S4.FIT.cut_for(both, "master_pixie.glb") == "master_", "%s: not the closest cut" % [keys])
 	var pilots := root.get_node("Pilots")
 	var listed := {}
 	for b in ["female", "male"]:
@@ -102,6 +112,7 @@ func _run() -> void:
 				_ok(OUTFITS.any(func(o): return _worn(b, slot, id, o)), "%s: the WARDROBE lists it for the %s one, and it isn't worn" % [id, b])
 		w.free()
 	_ok(_worn("male", "jacket", "keys [\"m\", \"msm\"]", "hardsuit"), "\"msm\" isn't taken for msm_")
+	_ok(_worn("female", "jacket", "keys [\"msf_bob\"]", "hardsuit"), "\"msf_bob\" isn't worn with the hardsuit")
 	var q = load("res://scripts/iso_quarters.gd").new(null)
 	q.cat = mods.read_json(q.CAT)
 	q.save = {"owned": [], "credits": 999}

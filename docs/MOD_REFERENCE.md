@@ -617,7 +617,7 @@ Example:
 | `items[].price` | `int` | `0` | - | Commissary credits to buy it; 0 or less, every pilot owns it. |
 | `items[].desc` | `string` | `""` | - | The commissary's line about it. |
 | `items[].model` | `string` | `""` | - | Its mesh: `assets/sidearms/<model>.res`; a missing one draws no gun. |
-| `items[].fit` | `object` | - | - | A head item's own fit, used with its model in place of (and over, key by key) the hat_fits.json entry. Needs scale, up, fwd and pitch from here or from that entry, or the hat is not drawn. |
+| `items[].fit` | `object` | - | - | A head item's own fit, used with its model in place of (and over, key by key) the hat_fits.json entry. Needs scale, up, fwd and pitch from here or from that entry, or the hat is left out. |
 | `items[].fit.scale` | `number` | - | - | The hat's size on the reference head (the built-in hats are about 0.3 to 0.4). |
 | `items[].fit.sy` | `number` | `1.0` | - | Extra height multiplier on top of scale (1 = as modelled). |
 | `items[].fit.up` | `number` | - | - | Metres up from the hat layer's brow; negative sits lower. |
@@ -6196,9 +6196,9 @@ Notes:
 
 - Every game reader goes through Mods.read_json (tools/patch_check.gd reads it raw only to compare).
 - The COMMISSARY lists every item of the four slots with its price; an item with no price shows but can't be bought.
-- An item with no name, slot or tier, or no model or cut whose file is there, is left out, and so is a field of the wrong kind; the MODS page names each.
+- An item with no name, slot or tier, or with no model the game can show, is left out, and so is a field of the wrong kind; the MODS page names each.
 - Acc items can be bought and put on in the WARDROBE, but nothing draws them on the pilot yet.
-- A new hat model carries its fit on the item: an items[].fit object (same keys as assets/wardrobe/hats/hat_fits.json, which holds the built-in hats' fits), so a hat mod is a plain patch and two hat mods don't clash. A hat with no usable fit is sold and worn but not drawn.
+- A new hat model carries its fit on the item: an items[].fit object (same keys as assets/wardrobe/hats/hat_fits.json, which holds the built-in hats' fits), so a hat mod is a plain patch and two hat mods don't clash. A hat with no usable fit is left out.
 - Other players see your worn ids (look 'cos'); a machine without the item (no such id) draws nothing for it, with no error. The file is in Mods.LOCAL_ONLY: a wardrobe mod still joins an unmodded host.
 
 > **TODO** (`items[].slot`): in progress (git diff scripts/set4_hat.gd): a hat drawn only for slot 'head', eyewear only for 'eyes'; HEAD draws any head-loadout item that has a model
@@ -6247,7 +6247,7 @@ Example:
 | `items[].tier` | `string` | required | one of `starter`, `D`, `C`, `B`, `A`, `S`, `story` | Grade: 'starter' is everyone's for free; 'story' comes from story_rewards; D..S are colour grades (clothing is bought, not rolled). |
 | `items[].price` | `int` | `0` | at least 0 | Commissary credits it costs. 0 or left out: not for sale (shown, but BUY does nothing). |
 | `items[].desc` | `string` | `""` | - | The line under its name in the WARDROBE and the COMMISSARY. |
-| `items[].model` | `res_path` | - | - | The item's GLB (res://...). A head item also needs a fit: its own 'fit' object, or the entry in assets/wardrobe/hats/hat_fits.json under the file's name without 'hat_' and '.glb' (the built-in hats'), or it is not drawn. Eyewear is placed by its origin at the bridge of the nose. |
+| `items[].model` | `res_path` | - | - | The item's GLB (res://...). A head item also needs a fit: its own 'fit' object, or the entry in assets/wardrobe/hats/hat_fits.json under the file's name without 'hat_' and '.glb' (the built-in hats'), or it is left out. Eyewear is placed by its origin at the bridge of the nose. |
 | `items[].bodies` | `array<string>` | - | - | Who it's made for: ["female"] or ["male"]; left out, both. The WARDROBE offers it to those pilots only, and it isn't drawn on the others. A jacket goes by its cuts instead. |
 | `items[].cuts` | `object` | - | - | A jacket's models, one per body it's made for. The WARDROBE offers it to a pilot when their body has a cut here (master_ or msf_: women, m_ or msm_: men). |
 | `items[].cuts.<prefix>` | `res_path` | - | - | A GLB (res://...) with a mesh object named jacket..., skinned to the pilots' skeleton. The prefix is the pilot model's: master_ a woman in casual clothes, msf_ a woman in the hardsuit (its armour comes off under a jacket), m_ and msm_ the men's. An outfit without a cut shows no jacket. Dog and Frog wear msm_, or m_ if there is none. |

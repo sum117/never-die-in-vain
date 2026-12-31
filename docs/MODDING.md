@@ -236,7 +236,7 @@ is taken from that file's entry for the model, when it has one):
 
 `scale` the hat's size, `sy` its height on top of that (1 = as modelled), `up` and `fwd` metres up and forward from the
 hat layer's brow, `pitch` degrees tilted back. `scale`, `up`, `fwd` and `pitch` must all be numbers (from the item's `fit`
-or the model's entry) or the hat is sold and worn but never drawn. Two hat mods each carry their own `fit`, so they
+or the model's entry) or the hat is left out. Two hat mods each carry their own `fit`, so they
 don't clash. Eyewear has no fit: its model's origin sits at the bridge of the nose.
 
 A jacket has a `"cuts"` object instead of a `"model"`, one GLB for each body it's made for. Each has a mesh object (in
@@ -254,8 +254,8 @@ men's. The WARDROBE offers a jacket only to pilots it has a cut for, so this one
 modelled it; without it the game makes it a little wider and higher at the shoulders. The dog and the frog wear the men's cut,
 always reshaped to them.
 
-A mistake never closes the WARDROBE: an item with no `name`, `slot` or `tier`, or no model or cut whose file is there, is left
-out, and so is a field of the wrong kind. Each is named under your mod on the MODS page, and in the log (`WARDROBE: ...`).
+A mistake never closes the WARDROBE: an item with no `name`, `slot` or `tier`, or with no model the game can show, is left out,
+and so is a field of the wrong kind. Each is named under your mod on the MODS page, and in the log (`WARDROBE: ...`).
 
 - **Only files that exist:** a patch for a file neither the game nor a loaded mod has is skipped; a new file goes in
   whole, at its own path. Only `.json` files under `data/`.

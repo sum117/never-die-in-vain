@@ -670,14 +670,15 @@ and patches/example_patch/data/wardrobe.json adds a hat to the COMMISSARY:
   * Not read with patches yet: data/sidearms.json, terrain_version.json, the mission builder's
     example missions (data/ndiv_last_line.json and the like), data/zones/<id>_spire_shape.json, cosmetics_atlas.json and
     the debug scenes (debug_scenes*.json). Replace those whole, as in 5.
-  * The hat above borrows the boonie's model and fit. A new hat model also needs its fit in
-    assets/wardrobe/hats/hat_fits.json (not under data/: the whole file, no patch), or it's never drawn.
+  * The hat above borrows the boonie's model and fit. A new hat model also needs its own, in its item:
+    "fit": {"scale": 0.31, "sy": 1, "up": 0, "fwd": 0, "pitch": 10} (docs/MODDING.md, "Patch files", says what each does).
   * A jacket has "cuts" instead of a "model": {"master_": "res://...glb", "msf_": ..} for the women (casual, hardsuit), "m_"
     and "msm_" for the men. Each file (imported in Godot: 3a) has a mesh object named "jacket..", modelled over a base pilot's
     body (4b) and skinned to it. "fitted": true wears it as you modelled it; without it the game makes it a little wider and
     higher at the shoulders.
   * The wardrobe offers a jacket only to pilots it has a cut for. For a hat or eyewear: "bodies": ["female"] or ["male"].
-  * An item with a mistake (no "name", a file that isn't there ..) is left out: the MODS page names it, under your mod.
+  * An item the game can't show (no "name", a model that isn't there ..) is left out, and so is a field of the wrong kind: the
+    MODS page names each, under your mod.
   * A patched city plan (data/cities/<city>.json) can keep its old cached streets: run once with --no-city-cache.
 
 
