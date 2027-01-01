@@ -115,6 +115,7 @@ It writes mods/game_files.txt.
 
   Lobby pilots           assets/pilots/set4/<prefix><hair>.glb          (reference/pilot_files.txt)
   Pilot eye colour       assets/pilots/set4/masks/<file>_iris.png
+  Pilot suit colour      assets/pilots/set4/masks/<file>_suit.png (new files: see 4b)
   Pilot animations       assets/quaternius/ual/UAL1_Standard.glb
   ... of your own        assets/quaternius/ual/UAL1_Female.glb, UAL1_Male.glb (new files: see 4b)
   TSF F-4                assets/tsf/f4/f4_torso.glb  (every body part, fingers, jump units)
@@ -262,6 +263,11 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
       assets/quaternius/hand/UAL_Hand     Hold_R (a cup or can held), Sip_R_f (the women's sip), Sip_R_m (the men's)
       assets/quaternius/hand/UAL_Smoke    Smoke_Rest, Smoke_Drag
   * Eye colour: masks/<file>_iris.png marks the irises (white = iris) so the player's eye colour shows.
+  * Suit colour: masks/<file>_suit.png marks the suit's trim and lights (white = trim, black = left as it is), and they take the
+    player's SUIT colour, as bright as you drew them. hsd_bob_suit.png is for hsd_bob.glb, hsd_suit.png for every hsd_ hairstyle
+    without its own. Make it the exact size of the texture it lies on: that of the mesh whose name begins with "suit", and on a
+    model with no such mesh the body's. A mask of another size isn't used. With no mask the suit keeps its own colours.
+    A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
   * Eyes of their own: a mesh or a material whose name begins with "eye" (eye_white, eye_lash ..) or "iris" keeps its own
     material: the skin colour leaves it alone. An "iris" one takes the player's eye colour (multiplied with its texture, so
     paint it in greys), and needs no mask. A mesh named "iris" takes it on every material, so with the white or the pupil

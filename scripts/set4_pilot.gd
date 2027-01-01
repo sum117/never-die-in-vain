@@ -33,6 +33,7 @@ const TRUNK := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
 const LEGS := ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const SKIN_SHADER := preload("res://shaders/set4_skin.gdshader")
 const HAIR_SHADER := preload("res://shaders/set4_hair_tint.gdshader")
+const SUIT_SHADER := preload("res://shaders/set4_suit.gdshader")
 static var _hair_lum := {}  # a hair texture's path -> its texels' mean brightness (linear), for the tint
 const SHEET_SKIN := Color(0.98, 0.77, 0.63)  # the peach Meshy paints the skin (sRGB)
 const WALK_AT := 0.62             # Chibi.move above this jogs (the lounge's walk is ~0.55, its run 1.0)
@@ -276,18 +277,24 @@ func set_skin(tone: Color) -> void:
 				var bm := cur as BaseMaterial3D
 				if bm == null or bm.albedo_texture == null:
 					continue
-				sm = ShaderMaterial.new()
-				sm.shader = SKIN_SHADER
-				sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
-				sm.set_shader_parameter("has_normal", bm.normal_enabled and bm.normal_texture != null)
-				sm.set_shader_parameter("normal_tex", bm.normal_texture)
-				sm.set_shader_parameter("has_orm", bm.roughness_texture != null)
-				sm.set_shader_parameter("orm_tex", bm.roughness_texture)
-				sm.set_shader_parameter("roughness", bm.roughness)
-				sm.set_shader_parameter("metallic", bm.metallic)
+				sm = _as_shader(bm, SKIN_SHADER)
 				sm.set_shader_parameter("sheet_skin", SHEET_SKIN)
 				mi.set_surface_override_material(s, sm)
 			sm.set_shader_parameter("skin", tone)
+
+
+## A model's own material, its textures handed to one of our shaders.
+static func _as_shader(bm: BaseMaterial3D, shader: Shader) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = shader
+	sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
+	sm.set_shader_parameter("has_normal", bm.normal_enabled and bm.normal_texture != null)
+	sm.set_shader_parameter("normal_tex", bm.normal_texture)
+	sm.set_shader_parameter("has_orm", bm.roughness_texture != null)
+	sm.set_shader_parameter("orm_tex", bm.roughness_texture)
+	sm.set_shader_parameter("roughness", bm.roughness)
+	sm.set_shader_parameter("metallic", bm.metallic)
+	return sm
 
 
 ## The hair in this colour (shaders/set4_hair_tint.gdshader: the strands' shading kept, the hue this), for a look with a
@@ -398,6 +405,58 @@ func _iris_mask() -> Texture2D:
 			break
 	var mp := DIR + "masks/%s_iris.png" % body
 	return load(mp) as Texture2D if body != "" and ResourceLoader.exists(mp) else null
+
+
+## The suit's trim and lights in this colour, where the model's mask is white (_suit_mask; none: as built). The mask lies on
+## the "suit*" mesh of a model that has one (the hardsuit's palette), else on the body.
+func set_suit(col: Color) -> void:
+	var mask := _suit_mask()
+	if mask == null:
+		return
+	var mats := _suit_mats()
+	if mats.is_empty():
+		if _skin_mats().is_empty():
+			set_skin(SHEET_SKIN)  # (the shader swapped in, the skin as drawn)
+		mats = _skin_mats()
+	for sm: ShaderMaterial in mats:
+		var tex := sm.get_shader_parameter("albedo_tex") as Texture2D
+		if tex == null or tex.get_size() != mask.get_size():  # (drawn for another texture: a mod's body under the game's mask)
+			continue
+		sm.set_shader_parameter("suit_mask", mask)
+		sm.set_shader_parameter("has_suit", true)
+		sm.set_shader_parameter("suit", col)
+
+
+func _suit_mats() -> Array:
+	var out := []
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if not String(mi.name).to_lower().begins_with("suit"):
+			continue
+		for s in mi.mesh.get_surface_count():
+			var sm := mi.get_active_material(s) as ShaderMaterial
+			var bm := mi.get_active_material(s) as BaseMaterial3D
+			if bm != null and bm.albedo_texture != null:
+				sm = _as_shader(bm, SUIT_SHADER)
+				sm.set_shader_parameter("albedo", bm.albedo_color)
+				if bm.emission_enabled:  # (a colour, a texture, or both: added or multiplied, as BaseMaterial3D does)
+					var e := bm.emission.srgb_to_linear() * bm.emission_energy_multiplier
+					var col := Vector3(e.r, e.g, e.b)
+					var mul := bm.emission_texture != null and bm.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY
+					sm.set_shader_parameter("glow_tex", bm.emission_texture)
+					sm.set_shader_parameter("glow_mul", col if mul else Vector3.ONE * bm.emission_energy_multiplier)
+					sm.set_shader_parameter("glow_add", Vector3.ZERO if mul else col)
+				mi.set_surface_override_material(s, sm)
+			if sm != null and sm.shader == SUIT_SHADER:
+				out.append(sm)
+	return out
+
+
+## masks/<model>_suit.png (hsd_bob_suit.png), else the one all hairstyles of its outfit share (hsd_suit.png). A mod's can be a
+## plain .png (Mods.picture).
+func _suit_mask() -> Texture2D:
+	var f := _path.get_file().get_basename()
+	var own := Mods.picture(DIR + "masks/%s_suit.png" % f)
+	return own if own != null else Mods.picture(DIR + "masks/%s_suit.png" % f.get_slice("_", 0))
 
 
 ## Each frame from the Chibi: the clip for how it moves (the sprint only where a mod brings one: _own_clip; else the Chibi's).

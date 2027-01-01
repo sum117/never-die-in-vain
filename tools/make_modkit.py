@@ -228,7 +228,8 @@ def reference(out):
 	# the pilot file table
 	pl = ["LOBBY PILOT FILES: res://assets/pilots/set4/<prefix><hair>.glb, one finished model each (body + outfit + hair).",
 		"Under a hat the game loads the <prefix>cap.glb one (the scalp under the hat). A missing file falls back to master_bob.glb.",
-		"Eye colour mask: res://assets/pilots/set4/masks/<file name without .glb>_iris.png.", ""]
+		"Eye colour mask: res://assets/pilots/set4/masks/<file name without .glb>_iris.png.",
+		"Suit colour mask: res://assets/pilots/set4/masks/<file name without .glb>_suit.png, or <prefix>suit.png for every hairstyle.", ""]
 	for body in ("female", "male"):
 		for outfit, pre in PILOT_PREFIX[body].items():
 			pl.append("%-6s %-8s %s" % (body, outfit, "  ".join(pre + h + ".glb" for h in PILOT_HAIR[body])))

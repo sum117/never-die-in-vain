@@ -348,6 +348,8 @@ func _ready() -> void:
 			look["set4_skin"] = clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)
 			if look.has("eyes"):
 				look["set4_eyes"] = String(look["eyes"]) if look["eyes"] is String else (look["eyes"] as Color).to_html(false)
+			if look.has("suit"):
+				look["set4_suit"] = look["suit"]
 	chibi.setup(look.duplicate())
 	_build_editor()
 	her.add_child(chibi)
@@ -2280,6 +2282,8 @@ static func iso_look(look: Dictionary, outfit := "") -> Dictionary:
 			r["set4_skin"] = clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)  # (Kurenai and Kuze: as built)
 			if look.has("eyes"):
 				r["set4_eyes"] = String(look["eyes"]) if look["eyes"] is String else (look["eyes"] as Color).to_html(false)
+			if look.has("suit"):
+				r["set4_suit"] = look["suit"]
 			var hc := Set4Pilot.hair_tint_of(look)  # (Zero wing's own hair, a generated pilot's portrait's)
 			if hc != "":
 				r["set4_hair_col"] = hc

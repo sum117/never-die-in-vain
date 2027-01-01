@@ -351,6 +351,8 @@ func _cast_steps() -> Array:
 		st.append(func():
 			var lk: Dictionary = PilotGen.ZERO[zero[k]]["look"]
 			var tn := {"skin": int(lk.get("skin", 1)), "eyes": lk.get("eyes", "#c9862a")}
+			if lk.has("suit"):
+				tn["suit"] = lk["suit"]
 			var hc := Set4Pilot.hair_tint_of(lk)
 			if hc != "":
 				tn["hair"] = hc

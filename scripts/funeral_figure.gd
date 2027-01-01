@@ -38,6 +38,8 @@ func tint(look: Dictionary) -> void:
 		s4.set_skin(Chibi.SKIN_TONES[clampi(int(look["skin"]), 0, Chibi.SKIN_TONES.size() - 1)])
 	if look.has("eyes"):
 		s4.set_eyes(Chibi._col(look["eyes"], Color("#c9862a")))
+	if look.has("suit"):
+		s4.set_suit(Chibi._col(look["suit"], Color("#c8322e")))
 	if look.has("hair"):
 		s4.set_hair_tint(Chibi._col(look["hair"], Color("#3b2a22")))
 
