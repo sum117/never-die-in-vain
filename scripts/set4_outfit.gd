@@ -73,7 +73,7 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 		for m: MeshInstance3D in body:
 			_leave_out(m, p._sk, PARTS.keys(), WAIST[Set4Pilot.FIT.body_of(look)])
 	_put(p, ps)
-	return Set4Pilot.FIT.jacket(look).is_empty() or under_jacket(hardsuit(look), Set4Pilot.FIT.body_of(look)) != ""
+	return Set4Pilot.FIT.cut_for(Set4Pilot.FIT.jacket(look), p._path.get_file()) == "" or under_jacket(hardsuit(look), Set4Pilot.FIT.body_of(look)) != ""
 
 
 ## The mod's hardsuit a look wears, {} for none; one whose model can't be worn is none, and the pilot has the game's.

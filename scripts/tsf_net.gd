@@ -1478,8 +1478,9 @@ func _shop_click(w: TnWin, p: Vector2) -> void:
 			return
 		if row.has("btn") and (row["btn"] as Rect2).has_point(p):
 			var it: Dictionary = row["item"]
-			if bool(it["can"]) and (not bool(it["owned"]) or it.has("equip")) and shop.shop_buy(String(it["id"])):  # ("equip": an owned one taken into use, a sidearm carried)
-				refresh_shop()
+			if bool(it["can"]) and (not bool(it["owned"]) or it.has("equip")):  # ("equip": an owned one taken into use, a sidearm carried)
+				shop.shop_buy(String(it["id"]))
+				refresh_shop()  # (not bought: the list says why)
 			return
 
 

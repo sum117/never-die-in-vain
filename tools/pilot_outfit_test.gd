@@ -595,6 +595,11 @@ func _entries() -> void:
 		_ok(_outfit().size() == (0 if suit.models.female == HAT else 2), "%s: %s" % [suit, _outfit()])
 		_ok(Cos._wearable(suit) == t[3], "%s is for sale: %s" % [suit, not t[3]])
 		Cos._opened.clear()
+	# (a jacket for the casual clothes alone: the suit for under a jacket isn't read from the disk for it)
+	Cos._items["w_suit"] = GOOD.merged({"id": "w_suit", "slot": "hardsuit", "under_jacket": UNDER}, true).duplicate(true)
+	_add({"id": "w_casual", "name": "Z", "slot": "jacket", "tier": "starter", "cuts": {"master_": JACKET}})
+	_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, S4.path_for({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, "hardsuit"))
+	_ok(_outfit().size() == 2 and Cos._opened.keys().all(func(k): return k[1] != "under_jacket"), "opened for a jacket that isn't worn: %s" % [Cos._opened.keys()])
 	Cos._items.erase("w_suit")
 	for it in [GOOD.merged({"models": {"female": MODELS.female, "male": "res://no_such.glb"}}, true), GOOD.merged({"models": {"female": MODELS.female, "x": HAT}}, true)]:
 		it = it.duplicate(true)

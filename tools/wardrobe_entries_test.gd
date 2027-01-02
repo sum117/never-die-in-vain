@@ -129,7 +129,10 @@ func _run() -> void:
 	pilots.account = {}
 	for id: String in ["for sale: " + HERS.get_file(), "for sale: " + NO_JACKET.get_file(), "for the dog alone"]:
 		var good := id.ends_with(HERS.get_file())
+		Cos._opened.clear()
+		_ok(not Cos.broken(Cos.item(id)), "%s: known to be broken before it was opened" % id)
 		_ok(Cos.buy(id) == good and Cos.owned(id) == good, "%s: %s" % [id, "can't be bought" if good else "bought"])
+		_ok(Cos.broken(Cos.item(id)) != good, "%s: %s" % [id, "broken" if good else "not known to be broken"])
 	for id in ["jacket good", "msf_ is msf_bob.glb"]:  # (a story's gift)
 		Cos._cat.story_rewards = {"story_x": id}
 		_ok(Cos.debrief_rewards("", "", "story_x", true, true).size() == (1 if id == "jacket good" else 0), "%s: a story's gift: %s" % [id, id != "jacket good"])

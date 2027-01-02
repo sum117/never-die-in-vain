@@ -953,7 +953,7 @@ the comms. It works as the clothes above do, and replaces the whole suit, so it 
 | Key | What it is |
 |---|---|
 | `models` | as above: a GLB for each body |
-| `under_jacket` | a slimmer model for each body, worn under a jacket cut for `msf_` or `msm_`, where the game's own suit comes without its armour too. A body without `models` can't have one |
+| `under_jacket` | a slimmer model for each body, worn under a jacket cut for `msf_` or `msm_`, where the game's own suit comes without its armour too. A body without `models` can't have one. One the game can't use counts as left out |
 | `jackets` | whether a jacket goes over it. Left out: only on a body with an `under_jacket`, as armour comes through a jacket (in the example: over hers, not over his). `true`: on both, and a body without an `under_jacket` wears its `models` there. `false`: on neither |
 
 - **Model it over the pilot in the hardsuit**: `assets/pilots/set4/hardsuit_hd_rigged.glb`, a man's `male_hardsuit_rigged.glb` (both in
