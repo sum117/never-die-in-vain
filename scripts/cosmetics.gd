@@ -190,7 +190,7 @@ static func opens(it: Dictionary, field: String, part := "") -> bool:
 	var path: String = it[field] if part == "" else it[field][part]
 	if path.ends_with(".glb") and MODELS.get(it.slot, []).any(func(own): return path.begins_with(own)) and not Mods.replaces(path):
 		return ResourceLoader.exists(path)
-	var key := [it.get("id"), field, part, path]
+	var key := _key(it, field, part)
 	if not _opened.has(key):
 		if ahead.is_valid():
 			ahead.call(path)
@@ -212,6 +212,10 @@ static func opens(it: Dictionary, field: String, part := "") -> bool:
 	return _opened[key]
 
 
+static func _key(it: Dictionary, field: String, part: String) -> Array:
+	return [it.get("id"), field, part, it[field] if part == "" else it[field][part]]
+
+
 ## Where an item has its models, each [field, part] for opens().
 static func _models(it: Dictionary) -> Array:
 	if it.slot in ["head", "eyes"]:
@@ -223,10 +227,20 @@ static func _models(it: Dictionary) -> Array:
 	return out
 
 
-## Whether anybody can wear an item: a suit for under a jacket, or a jacket's cut for the dog alone, isn't enough.
+## Those that somebody can wear it with: a suit for under a jacket, or a jacket's cut for the dog alone, isn't enough.
+static func _needed(it: Dictionary) -> Array:
+	return _models(it).filter(func(m): return m[0] != "under_jacket" and not Set4Pilot.PETS.keys().any(func(pet): return m[1].begins_with(pet)))
+
+
 static func _wearable(it: Dictionary) -> bool:
-	var models := _models(it).filter(func(m): return m[0] != "under_jacket" and not Set4Pilot.PETS.keys().any(func(pet): return m[1].begins_with(pet)))
+	var models := _needed(it)
 	return models.is_empty() or models.any(func(m): return opens(it, m[0], m[1]))
+
+
+## Whether an item is known to be one that nobody can wear: its models were all opened, and none was good. (Opens none itself.)
+static func broken(it: Dictionary) -> bool:
+	var models := _needed(it)
+	return not models.is_empty() and models.all(func(m): return not _opened.get(_key(it, m[0], m[1]), true))
 
 
 ## Opens every model the mods bring, for the MODS page (Mods.look_over): what's wrong with one is said there before anybody wears it.

@@ -556,8 +556,10 @@ func shop_items() -> Array:
 		for c in Cosmetics.by_slot(slot):
 			var cid := String(c["id"])
 			var cp := Cosmetics.price(cid)
+			var broken := Cosmetics.broken(c)  # (a mod's, seen when it was worn or BUY was clicked, or by the MODS page)
 			out.append({"id": "cos:" + cid, "name": String(c["name"]), "tab": "CLOTHING", "cat": Cosmetics.slot_name(slot), "price": cp, "owned": Cosmetics.owned(cid),
-				"can": cp <= int(save["credits"]), "thumb": "res://assets/wardrobe/thumbs/%s.png" % cid, "square": true, "note": Set4Pilot.FIT.made_for(c) + Set4Pilot.FIT.how_worn(c) + String(c.get("desc", ""))})
+				"can": cp <= int(save["credits"]) and not broken, "thumb": "res://assets/wardrobe/thumbs/%s.png" % cid, "square": true,
+				"note": "Not for sale: its mod has a mistake in the model. The MODS page names it." if broken else Set4Pilot.FIT.made_for(c) + Set4Pilot.FIT.how_worn(c) + String(c.get("desc", ""))})
 	out.append(Gear.listing(cat, save))
 	out.append_array(SidearmT.listings(int(save["credits"])))
 	return out
@@ -589,11 +591,7 @@ func shop_buy(id: String) -> bool:
 
 func _buy_clothing(cid: String) -> bool:
 	var price := Cosmetics.price(cid)
-	if price > int(save["credits"]):
-		return false
-	if not Cosmetics.buy(cid):
-		if price > 0 and not Cosmetics.owned(cid):  # (a mod's, with no model that can be worn)
-			L._say("COMMISSARY", "%s can't be worn: a mistake in its mod.\nMODS says which. Nothing was paid." % String(Cosmetics.item(cid)["name"]), 4.0)
+	if price > int(save["credits"]) or not Cosmetics.buy(cid):
 		return false
 	save["credits"] = int(save["credits"]) - price
 	_write()
