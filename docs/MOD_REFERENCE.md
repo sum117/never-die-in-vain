@@ -5801,7 +5801,7 @@ Notes:
 - Read once, through Mods.read_json: patch files and whole-file mods both work. A patch is the way: hairstyles of two mods add up.
 - An entry with no usable name, body or like, or with neither model nor pilots, is left out; another wrong value is replaced by the game's. Each is named on the MODS page.
 - Only changes how this machine draws the pilots, and is in Mods.LOCAL_ONLY: the mod still joins an unmodded host.
-- Worn in every outfit, in the base, in a mission, on the comms and in the still portrait; under a hat the game's hat hair shows, as with every hairstyle.
+- Worn in every outfit, in the base, in a mission, on the comms and in the still portrait; under a hat the game's hat hair shows, as with every hairstyle, unless its "pilots" have one for it (`<prefix>cap.glb`).
 
 Example:
 

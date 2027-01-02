@@ -881,7 +881,8 @@ game's hairstyles stay as they are. The mod needs the model and a patch file ([P
 - **Under a hat** a pilot has the game's hat hair, as with every hairstyle, unless yours brings a whole pilot for it (below).
 - **The portrait** in the creator, the wing list and the radio's box is a picture of the 3D pilot, as PILOT COMMS films them: the
   painted ones have only the game's hair. Its face is drawn on the hardsuit model's mesh named `Head...`. If a mod replaces those
-  models with ones that have no such mesh, the painted portrait of `like` stays, on the comms too.
+  models with ones that have no such mesh, or one without an ordinary material (`BaseMaterial3D`), the painted portrait of `like`
+  stays, on the comms too.
 - **Multiplayer:** the mod still joins an unmodded host. A player without it sees the hairstyle `like`, in the same colour.
 - A wrong value is named on the MODS page. An entry needs a usable `name`, `body` and `like`, and a `model` or `pilots` that is
   there; else it's left out. With a model that has no mesh named `hair..` the pilot wears the hairstyle `like`.
@@ -906,7 +907,7 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 - Make them as you would to replace the game's file: the same skeleton, the hair in meshes named `hair...`, a hardsuit's head in a mesh
   named `Head...`, its suit in one named `suit...`.
 - **An outfit that isn't there, or can't be used,** takes the hair of `model`, if the entry has one, and else the game's hairstyle `like`.
-- **Colour:** in `color` the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
+- **Colour:** in `color`, or very near it, the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
   your pilot's scalp: if it shows under the hair, give it a mesh of its own, named `hair...`, in one plain colour, and it's dyed too.
 - Clothes, hardsuits and jackets go on your pilots as on the game's. Hats and glasses go where the game's head of that file has its crown,
   ears and nose bridge: keep those in place.

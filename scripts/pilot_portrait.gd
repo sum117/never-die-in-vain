@@ -401,16 +401,17 @@ static func _let_go() -> void:
 static func _film(look: Dictionary, talk: bool) -> Control:
 	var tree := Engine.get_main_loop() as SceneTree
 	var held := []
-	for f in _models(look):
+	var models := _models(look)
+	for f in models:
 		var asked := ResourceLoader.load_threaded_request(f) == OK
 		while asked and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await tree.process_frame
 		held.append(ResourceLoader.load_threaded_get(f) if asked else null)
-	if held.is_empty() or not held[0] is PackedScene:
-		return null
-	var path: String = held[0].resource_path
+	var path: String = models[0]
 	if not Set4Pilot.HAIR.whole(path).is_empty() and not Set4Pilot.HAIR.stands(path):
 		return await _film(look, talk)  # (a mod's whole pilot that can't be worn: now it's the game's, as in the base)
+	if not held[0] is PackedScene:
+		return null
 	var lk := _bare(look)
 	var male := int(String(look.get("body", "female")) == "male")
 	var feed: SubViewport = load("res://scripts/pilot_comms/feed.gd").new()  # (not loaded with this script: only such a pilot needs it)

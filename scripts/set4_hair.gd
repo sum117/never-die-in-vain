@@ -82,7 +82,7 @@ static func stands(path: String) -> bool:
 			n.free()
 		if not _opened[path]:
 			var part := whole(path)
-			_note(part.id, part, "pilots", "%s has no skeleton with a bone \"Head\": not worn" % path.left(120), path)
+			_note(part.id, part, "pilots", "%s can't be read, or has no skeleton with a bone \"Head\": not worn" % path.left(120), path)
 	return _opened[path]
 
 
