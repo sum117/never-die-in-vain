@@ -151,12 +151,12 @@ static func _outfit(it: Dictionary) -> bool:
 		if it.has("covers"):
 			_drop(it, "covers", "isn't for a hardsuit, which takes the place of the whole suit")
 		it.under_jacket = _bodies(it, "under_jacket")
-		for body: String in it.under_jacket.keys():
-			if not it.models.has(body):
-				_note(it, "under_jacket", "under_jacket \"%s\" needs a model in \"models\" too: left out" % body)
-				it.under_jacket.erase(body)
-		it.suit_mask = _bodies(it, "suit_mask", func(path):
-			return path is String and path.get_extension().to_lower() in Mods.RAW_IMG and (ResourceLoader.exists(path) or FileAccess.file_exists(path)))
+		it.suit_mask = _bodies(it, "suit_mask", _pictured, "isn't a .png, .jpg or .webp that is there")
+		for key in ["under_jacket", "suit_mask"]:
+			for body: String in it[key].keys():
+				if not it.models.has(body):
+					_note(it, key, "%s \"%s\" needs a model in \"models\" too: left out" % [key, body])
+					it[key].erase(body)
 	elif not it.has("jackets"):
 		it.jackets = not it.slot in ["outfit", "top"]
 	var known: Array = Set4Pilot.OUTFIT.PARTS.keys()
@@ -167,7 +167,7 @@ static func _outfit(it: Dictionary) -> bool:
 
 
 ## The models in an item's field, by body, that are there; or other files, by how to see that.
-static func _bodies(it: Dictionary, key: String, there := _there) -> Dictionary:
+static func _bodies(it: Dictionary, key: String, there := _there, why := "isn't there") -> Dictionary:
 	var out := {}
 	if it.has(key) and not it[key] is Dictionary:
 		_note(it, key, "\"%s\" must be an object with \"female\" or \"male\": left out" % key)
@@ -175,7 +175,7 @@ static func _bodies(it: Dictionary, key: String, there := _there) -> Dictionary:
 		if not Set4Pilot.PREFIX.has(body):
 			_note(it, key, "\"%s\" can hold \"female\" and \"male\", not \"%s\": left out" % [key, _short(body)])
 		elif not there.call(it[key][body]):
-			_note(it, key, "%s \"%s\": %s isn't there: left out" % [key, body, _short(it[key][body])], _short(it[key][body]))
+			_note(it, key, "%s \"%s\": %s %s: left out" % [key, body, _short(it[key][body]), why], _short(it[key][body]))
 		else:
 			out[body] = it[key][body]
 	return out
@@ -183,6 +183,12 @@ static func _bodies(it: Dictionary, key: String, there := _there) -> Dictionary:
 
 static func _there(path) -> bool:
 	return path is String and ResourceLoader.exists(path, "PackedScene")
+
+
+## Whether Mods.picture() can have it.
+static func _pictured(path) -> bool:
+	return path is String and path.begins_with("res://") and not path.contains("..") and path.get_extension().to_lower() in Mods.RAW_IMG \
+			and (ResourceLoader.exists(path) or FileAccess.file_exists(path))
 
 
 ## Whether the model in an item's field (and its part: the body, or a jacket's cut) can be worn: a jacket's has a mesh named "jacket..", clothes

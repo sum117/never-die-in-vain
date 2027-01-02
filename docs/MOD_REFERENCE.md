@@ -6372,7 +6372,7 @@ Example:
 | `items[].under_jacket` | `object` | - | - | A hardsuit's slimmer models, by body, worn under a jacket. A body without models can't have one. |
 | `items[].under_jacket.<body>` | `res_path` | - | one of `female`, `male` | A GLB (res://...), made as the one in models. |
 | `items[].suit_mask` | `object` | - | - | A hardsuit's pictures for the player's SUIT colour, by body. Left out: the suit keeps its own colours. |
-| `items[].suit_mask.<body>` | `res_path` | - | one of `female`, `male` | A picture (res://...), imported or a plain .png, of the size of the suit's texture: white where the SUIT colour goes, black elsewhere. Used on the model in models and on the one in under_jacket. |
+| `items[].suit_mask.<body>` | `res_path` | - | one of `female`, `male` | A picture (res://...), a .png, .jpg or .webp, of the size of the suit's texture: white where the SUIT colour goes, black elsewhere. Used on the model in models and on the one in under_jacket. |
 | `items[].jackets` | `bool` | - | - | Whether a jacket goes over it. Left out: not over an outfit or a top, over a hardsuit only on a body with an under_jacket, over the others yes. true on a hardsuit: on a body without an under_jacket over its models. |
 | `items[].story` | `id` | `""` | - | Tier 'story' items: the mission whose name the WARDROBE shows in 'Complete `<name>` for the first time'. |
 | `items[].render` | `string` | `""` | one of `overlay`, `hair`, `mesh` | The old pixel-head art (mothballed): how the old chibi drew it. The Set 4 pilots ignore it. |

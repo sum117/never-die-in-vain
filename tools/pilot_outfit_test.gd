@@ -580,6 +580,9 @@ func _entries() -> void:
 			suit.under_jacket[body] = UNDER[body]
 		suit.erase("jackets")
 		_ok(Cos._usable(suit) and suit.under_jacket.keys() == t[1] and O.takes_jacket(suit, "female") == (t[1] != []), "under_jacket for %s with a model for her: %s" % [t[0], suit])
+	for t in [["male", PICTURE], ["female", "res://data/../" + PICTURE.trim_prefix("res://")], ["female", ProjectSettings.globalize_path(PICTURE)], ["female", MODELS.female]]:  # (no model for him, and what isn't a mod's picture)
+		var suit: Dictionary = GOOD.merged({"id": "w_suit", "slot": "hardsuit", "models": {"female": MODELS.female}, "suit_mask": {t[0]: t[1]}}, true).duplicate(true)
+		_ok(Cos._usable(suit) and suit.suit_mask.is_empty(), "suit_mask for %s is %s: %s" % [t[0], t[1], suit.suit_mask])
 	# a hardsuit that can't be worn is as none, and one for under a jacket as one that isn't there: which of the game's models, whether the jacket is on,
 	# and whether it's for sale
 	for t in [[{"models": {"female": HAT}}, "msf_", true, false], [{"models": {"female": HAT}, "under_jacket": {"female": UNDER.female}}, "msf_", true, false],

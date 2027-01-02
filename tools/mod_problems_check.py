@@ -54,7 +54,7 @@ WANT = [  # each: words one of the broken mod's lines must hold
     ("pilot_motion.json", "Walk.blend must be a number"), ("pilot_motion.json", 'no clip is called "Wlak"'), ("pilot_motion.json", "Idle.speed 90.0 -> 4.0"),
     ("wardrobe.json", "mp_coat", 'cuts "master_"'), ("wardrobe.json", "mp_cap", 'needs a "name"'), ("wardrobe.json", "mp_suit", 'models "female"', "mp_none.glb isn't there"), ("wardrobe.json", '"rolls" must be an object'),
     ("wardrobe.json", "mp_armour", "covers", "isn't for a hardsuit"), ("wardrobe.json", "mp_armour", 'under_jacket "female"', "mp_none.glb isn't there"), ("wardrobe.json", "mp_armour", 'under_jacket "male"', "needs a model"),
-    ("wardrobe.json", "mp_armour", 'suit_mask "male"', "mp_none.png isn't there"), ("wardrobe.json", "mp_armour", 'suit_mask "female"', "isn't a picture of the size"),
+    ("wardrobe.json", "mp_armour", 'suit_mask "male"', "mp_none.png isn't a .png, .jpg or .webp that is there"), ("wardrobe.json", "mp_armour", 'suit_mask "female"', "isn't a picture of the size"),
     ("tsf_stats/f4.json", "runn"), ("tsf_stats/f4.json", '"armour" must be an object'), ("tsf_stats/f44.json", "no machine is called f44"),
     ("mp_typo.json", "not JSON (line"), ("mp_gun.json", '"rate" 900'), ("mp_gun.json", '"damage" isn\'t one'), ("mp_noname.json", "skipped"),
     ("pylon_fcs.json", '"nope"'), ("mp_tree.json", "mp_n can't be researched"), ("tsf/mp_tsf/tsf.json", "skipped"),
