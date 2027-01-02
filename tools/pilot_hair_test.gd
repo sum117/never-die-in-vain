@@ -1,7 +1,8 @@
 extends SceneTree
 ## HAIRSTYLES FROM MODS (scripts/set4_hair.gd): the creator's list and what a pick puts in the look; on every model a look can
 ## wear, the mod's hair in the place of the game's; none under a hat, on another body, on the named cast or the pets, or without
-## the mod; and every field of an entry left out or given each wrong kind of value. The hairstyles are made here, from the game's own models.
+## the mod; a mod's whole pilots, in the base, on the comms and in the still portrait; and every field of an entry left out or given
+## each wrong kind of value. The hairstyles are made here, from the game's own models.
 ##   godot --headless --audio-driver Dummy --path . -s tools/pilot_hair_test.gd
 ## Prints PILOT HAIR lines and PASS or FAIL last; exit 1 on a failure.
 
@@ -44,6 +45,8 @@ func _run() -> void:
 	_ok(H.ids(false).is_empty() and H.ids(true).is_empty() and S4.hair_names(false) == S4.HAIR_NAMES_F and S4.hair_names(true) == S4.HAIR_NAMES_M, "the game's own list, without a mod")
 	OS.add_logger(errors)
 	_entries()
+	H._styles.clear()
+	_whole(guard)
 	H._styles.clear()
 	_heads()
 	H._read({"styles": {
@@ -180,6 +183,76 @@ func _entries() -> void:
 		var lk := {"body": "female"}
 		H.choose(lk, id)
 		_ok(lk.set4_hair == "medium" and Color.html_is_valid(lk.hair) and (_on(lk, S4.path_for(lk, "casual")) != null) != (H._styles[id].model in BROKEN), "\"%s\" worn" % id)
+
+
+## Whole pilots: the game's own with a braid, under the names of those with medium hair. None for the slimmer hardsuit, a uniform with no
+## skeleton, and a picture of the irises beside the casual one.
+func _whole(guard: GDScript) -> void:
+	var at := "res://t_whole/"
+	var held := []
+	for f in [["master_medium.glb", DIR + "master_braid.glb"], ["hsd_medium.glb", DIR + "hsd_braid.glb"], ["master_cap.glb", DIR + "master_pixie.glb"],
+			["fu_medium.glb", "res://assets/wardrobe/hats/hat_boonie.glb"], ["masks/master_medium_iris.png", DIR + "masks/apose_web_rigged_iris.png"]]:
+		held.append(load(f[1]).duplicate())
+		held[-1].take_over_path(at + f[0])
+	var it := {"name": "W", "body": "female", "pilots": at, "like": "medium", "color": "#c89a5a"}
+	H._read({"styles": {"t_w": it, "t_bare": it.merged({"pilots": at.trim_suffix("/")}, true), "t_both": it.merged({"model": DIR + "master_bob.glb"}),
+		"t_gone": it.merged({"pilots": "res://t_gone/"}, true), "t_game": it.merged({"pilots": DIR}, true), "t_odd": it.merged({"pilots": 5.0}, true),
+		"t_half": it.merged({"pilots": "res://t_gone/", "model": DIR + "master_bob.glb"}, true), "t_late": it.merged({"model": "res://no_such.glb"})}})
+	_ok(H.ids(false) == ["t_w", "t_bare", "t_both", "t_half", "t_late"], "the list with whole pilots: %s" % [H.ids(false)])
+	_ok(H._opened.is_empty(), "a whole pilot is opened as the file is read")
+	for id: String in H.ids(false):
+		var lk := {"body": "female", "refined": true}
+		H.choose(lk, id)
+		for outfit: String in ["casual", "hardsuit", "mediumsuit", "uniform"]:
+			var game: String = DIR + S4.PREFIX.female[outfit] + "medium.glb"
+			var path: String = H.model(lk, game)
+			var whole: bool = id != "t_half" and outfit != "mediumsuit"
+			_ok(path == (at + game.get_file() if whole else game), "%s %s: %s" % [id, outfit, path])
+			var hangs := _on(lk, path) != null
+			whole = whole and outfit != "uniform"  # (there, but it can't be worn)
+			_ok(_p._path == (path if whole else game) and hangs == (not whole and H._styles[id].model != ""), "%s %s is built from %s" % [id, outfit, _p._path])
+			_ok((_p._sk.get_node_or_null("hair_roots") == null) == whole, "%s %s: the game's roots" % [id, outfit])
+			if whole:
+				for t in [["#c89a5a", false], ["#d04a8c", true]]:
+					_p.set_hair_tint(Color(t[0]))
+					_ok(H._hair(_p.model).all(func(m): return (m.get_surface_override_material(0) is ShaderMaterial) == t[1]), "%s %s dyed %s" % [id, outfit, t[0]])
+			_ok(_p._iris_mask() == held[-1] or outfit != "casual" or not whole, "%s: the mod's picture of the irises" % id)
+	_on({}, DIR + "master_bob.glb")
+	_p.set_hair_tint(Color.WHITE)
+	_ok(H._hair(_p.model).all(func(m): return m.get_surface_override_material(0) is ShaderMaterial), "the game's hair dyed white")
+
+	var hers := {"body": "female", "refined": true, "skin": 1, "eyes": "#3a7fd0"}
+	H.choose(hers, "t_w")
+	_ok(H.model(hers, S4.path_for(hers.merged({"cos": {"head": "hat_boonie"}}), "casual")) == at + "master_cap.glb", "the mod's hat hair")
+	for f in [S4.KURENAI, S4.KUZE, "master_bob.glb"]:
+		_ok(H.model(hers, DIR + f) == DIR + f, "another model than the mod has: " + f)
+	# what the others get is the game's file, and only that is taken from them
+	var base: GDScript = load("res://scripts/chibi_lobby.gd")
+	var seen: Dictionary = base.iso_look(hers, "casual")
+	_ok(seen.set4 == DIR + "master_medium.glb" and guard.clean_look(seen).set4 == seen.set4, "over the network: %s" % seen.set4)
+	_ok(guard.clean_look(seen.merged({"set4": at + "master_medium.glb"}, true)).set4 == DIR + "master_bob.glb", "a mod's file from the network")
+	var chibi: Node3D = load("res://scripts/chibi.gd").new()
+	root.add_child(chibi)
+	chibi.setup(seen)
+	_ok(chibi._s4._path == at + "master_medium.glb" and H._hair(chibi._s4.model).all(func(m): return not m.get_surface_override_material(0) is ShaderMaterial), "in the base: %s" % chibi._s4._path)
+	chibi.free()
+
+	# the comms and the still portrait
+	_ok(load("res://scripts/pilot_comms/comms.gd").model_for(hers) == at + "hsd_medium.glb", "filmed by the comms")
+	var face: RefCounted = load("res://scripts/pilot_comms/face.gd").new()
+	_ok(face.prepare(0, hers, load(at + "hsd_medium.glb")), "the comms' head of a whole pilot")
+	face.finish(hers)
+	_ok(face.sk.get_node_or_null("HairAt") == null, "hair on a whole pilot on the comms")
+	face.model.free()
+	var still: GDScript = load("res://scripts/pilot_portrait.gd")
+	var dressed: Dictionary = hers.merged({"cos": {"head": "hat_boonie", "jacket": "jacket_bomber"}})
+	_ok(still.layer_paths(dressed) == [at + "hsd_medium.glb"], "the still portrait, in a hat and a jacket: %s" % [still.layer_paths(dressed)])
+	H.choose(hers, "t_half")
+	_ok(still.layer_paths(hers) == [DIR + "hsd_medium.glb", DIR + "master_bob.glb"], "the still portrait with the hair alone: %s" % [still.layer_paths(hers)])
+	_ok(still._key(hers, false) != still._key(dressed, false), "two hairstyles of mods have one portrait")
+	for t in [["the game's hairstyle", {"hair_part": "gone"}], ["a painted one", {"portrait": "kagari"}], ["the dog", {"head": "doge"}]]:
+		_ok(not still._filmed(hers.merged(t[1], true)), "filmed: " + t[0])
+	_clear()
 
 
 ## The "heads": the game's own for every kind of body but the casual one, and a wrong one not used.

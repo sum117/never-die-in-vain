@@ -33,6 +33,7 @@ const MOUTHS = [
 ]
 static var sheet: Texture2D
 static var _img: Image
+static var _once := Mutex.new()  # (comms.gd and a filmed portrait may ask for it on two workers at once)
 
 static func path(d: String, col: String) -> String:
 	return '' if d.is_empty() else '<path fill="#%s" d="%s"/>' % [col,d]
@@ -42,8 +43,13 @@ static func cell(index: int, art: String) -> String:
 
 ## The sheet's picture, drawn once (~a tenth of a second: comms.gd asks for it on a worker first).
 static func draw() -> void:
-	if _img != null or sheet != null:
-		return
+	_once.lock()
+	if _img == null and sheet == null:
+		_img = _drawn()
+	_once.unlock()
+
+
+static func _drawn() -> Image:
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="896">'
 	for i in EYES.size():
 		var e: Array = EYES[i]
@@ -57,7 +63,7 @@ static func draw() -> void:
 	img.load_svg_from_string(svg + "</svg>", 2.0)
 	img.fix_alpha_edges()
 	img.generate_mipmaps()
-	_img = img
+	return img
 
 
 static func texture() -> Texture2D:

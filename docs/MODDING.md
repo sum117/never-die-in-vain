@@ -837,8 +837,9 @@ it. Otherwise a living pilot with one gets the closest new face, once.
 ## Pilot hairstyles
 
 Code: `scripts/set4_hair.gd`. A mod can add hairstyles to the pilot creator's HAIR list, after the game's own. Each is one GLB
-with the hair alone: the game puts it on the pilot in every outfit, in the base, in a mission and on the comms. The game's
-hairstyles stay as they are. The mod needs the model and a patch file ([Patch files](#patch-files)),
+with the hair alone: the game puts it on the pilot in every outfit, in the base, in a mission, on the comms and in the still
+portrait. Hair that needs a head of its own can come as whole pilots instead ([below](#a-hairstyle-with-a-head-of-its-own)). The
+game's hairstyles stay as they are. The mod needs the model and a patch file ([Patch files](#patch-files)),
 `patches/<mod id>/data/hairstyles.json`:
 
 ```json
@@ -856,6 +857,7 @@ hairstyles stay as they are. The mod needs the model and a patch file ([Patch fi
 | `name` | the name in the HAIR list |
 | `body` | `"female"` or `"male"` |
 | `model` | the GLB. Its meshes named `hair...` are the hair, and nothing else in it is used |
+| `pilots` | instead of `model`, or beside it: the folder with your whole pilots |
 | `like` | the game's hairstyle whose head it goes on: `bob`, `ponytail`, `pigtails`, `medium`, `pixie`, `braid`, `twintails`, `topbun`, `spacebuns`; for a man `crewcut`, `spiky`, `medium`, `sidepart`, `slickback`, `messy` |
 | `color` | the hair's own colour in its texture, `#rrggbb`. Left out: the colour of `like` |
 | `ears` | only for hair made over another head than the game's: that head's left and right ear, `[[x, y, z], [x, y, z]]` in metres (`ear_l` and `ear_r` of its entry in `assets/wardrobe/eyes/face_points.json`) |
@@ -877,10 +879,35 @@ hairstyles stay as they are. The mod needs the model and a patch file ([Patch fi
   than the picked colour, as the roots under the game's strands. Keep all UVs within 0 to 1: the dye doesn't repeat a texture, so
   hair that relies on tiling turns flat or patchy.
 - **Under a hat** a pilot has the game's hat hair, as with every hairstyle.
+- **The portrait** in the creator, the wing list and the radio's box is a picture of the 3D pilot, as PILOT COMMS films them: the
+  painted ones have only the game's hair. Its face is drawn on the hardsuit model's mesh named `Head...`. If a mod replaces those
+  models with ones that have no such mesh, the painted portrait of `like` stays, on the comms too.
 - **Multiplayer:** the mod still joins an unmodded host. A player without it sees the hairstyle `like`, in the same colour.
 - A wrong value is named on the MODS page. An entry without a usable `name`, `body` or `like`, or whose `model` isn't there, is left
   out. With a model that has no mesh named `hair..` the pilot wears the hairstyle `like`.
 - **Tests:** `tools/pilot_hair_test.gd`, on every hairstyle and outfit of the game.
+
+### A hairstyle with a head of its own
+
+Your hair may need another head than the game's: one that is bare where the game's is painted, closed where it's open, or cut away
+under your hair. Then bring whole pilots, one for each outfit, each under **the name of the game's file it stands in for**: the
+outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": "res://assets/pilots/mymod_hime"`:
+
+| File | Worn |
+|---|---|
+| `master_medium.glb` (a man's `m_`) | about the base |
+| `hsd_medium.glb` (`mhs_`) | the hardsuit, in the base, in missions and on the comms |
+| `msf_medium.glb` (`msm_`) | the slimmer hardsuit under a jacket |
+| `fu_medium.glb` (`mu_`) | an officer's uniform |
+| `master_cap.glb`, `hsd_cap.glb`, .. | under a hat, if you want other hat hair than the game's |
+| `masks/master_medium_iris.png`, .. | if the face's texture is laid out anew: the irises in white, for the eye colour |
+
+- Make them as you would to replace the game's file: the same skeleton, the hair in meshes named `hair...`, a hardsuit's head in a mesh
+  named `Head...`, its suit in one named `suit...`.
+- **An outfit that isn't there** takes the hair of `model`, if the entry has one, and else the game's hairstyle `like`.
+- **Colour:** in `color` the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
+  your pilot's scalp: if it shows under the hair, give it a mesh of its own, named `hair...`, in one plain colour, and it's dyed too.
+- Clothes, hardsuits, jackets, hats and glasses go on your pilots as on the game's.
 
 ## Pilot outfits
 

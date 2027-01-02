@@ -303,7 +303,7 @@ func setup(p_look: Dictionary) -> void:
 			_rig = null
 		_s4 = Set4Pilot.new()
 		add_child(_s4)
-		_s4.build(String(look["set4"]))
+		_s4.build(Set4Pilot.HAIR.model(look, String(look["set4"])))
 		if look.has("set4_skin"):  # (the look's skin tone, shaders/set4_skin.gdshader)
 			_s4.set_skin(SKIN_TONES[clampi(int(look["set4_skin"]), 0, SKIN_TONES.size() - 1)])
 		if look.has("set4_eyes"):  # (the look's eye colour through the model's iris mask)

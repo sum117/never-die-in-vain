@@ -1,6 +1,6 @@
 # NEVER DIE IN VAIN: mod reference
 
-Every file a mod can add, replace or patch, and every key the game reads in it, read from the game's code (game version 0.7.10, 115 files, 10239 keys).
+Every file a mod can add, replace or patch, and every key the game reads in it, read from the game's code (game version 0.7.10, 115 files, 10240 keys).
 The guides are [MODDING.md](MODDING.md) and the modding kit's README.txt: start there. This is the full list.
 
 Made from `tools/modkit/mod_reference.json` by `python tools/check_mod_reference.py --write-md`. Don't edit it by hand: change the JSON, then run that. The full key tables of the 12 largest files are in [MOD_REFERENCE_LARGE.md](MOD_REFERENCE_LARGE.md).
@@ -121,7 +121,7 @@ Made from `tools/modkit/mod_reference.json` by `python tools/check_mod_reference
 | `data/romance.json` | content | yes | yes | 66 | [Romance: Zero wing's lines and the rules](#romance) |
 | `data/romance_gen.json` | content | yes | yes | 31 | [Romance: generated pilots](#romance-gen) |
 | `data/terminal_lore.json` | content | yes | yes | 48 | [TSF-NET terminal documents](#terminal-lore) |
-| `data/hairstyles.json` | mod | yes | no | 16 | [Pilot hairstyles](#lobby-hairstyles) |
+| `data/hairstyles.json` | mod | yes | no | 17 | [Pilot hairstyles](#lobby-hairstyles) |
 | `data/pilot_motion.json` | mod | yes | no | 13 | [Pilot motion: from one clip to the next](#lobby-pilot-motion) |
 | `data/prop_holds.json` | tool | yes | no | 15 | [Prop holds (a pilot's hand props)](#lobby-prop-holds) |
 | `data/bedroom_catalog.json` | content | yes | yes | 64 | [Bedroom catalogue (COMMISSARY furniture and posters)](#lobby-bedroom-catalog) |
@@ -5794,14 +5794,14 @@ Example:
 - **Read by:** `scripts/set4_hair.gd:_load`
 - **Docs:** `docs/MODDING.md#pilot-hairstyles`, `tools/modkit/README.txt 4b`
 
-Hairstyles a mod adds to the pilot creator: each one GLB with the hair alone, which the game puts on the pilot in every outfit.
+Hairstyles a mod adds to the pilot creator: each one GLB with the hair alone, which the game puts on the pilot in every outfit, or a folder with whole pilots.
 
 Notes:
 
 - Read once, through Mods.read_json: patch files and whole-file mods both work. A patch is the way: hairstyles of two mods add up.
-- An entry with no usable name, body, model or like is left out; another wrong value is replaced by the game's. Each is named on the MODS page.
+- An entry with no usable name, body or like, or with neither model nor pilots, is left out; another wrong value is replaced by the game's. Each is named on the MODS page.
 - Only changes how this machine draws the pilots, and is in Mods.LOCAL_ONLY: the mod still joins an unmodded host.
-- Worn in every outfit, in the base, in a mission and on the comms; under a hat the game's hat hair shows, as with every hairstyle.
+- Worn in every outfit, in the base, in a mission, on the comms and in the still portrait; under a hat the game's hat hair shows, as with every hairstyle.
 
 Example:
 
@@ -5826,7 +5826,8 @@ Example:
 | `styles.<id>` | `object` | - | - | One hairstyle, listed after the game's own in the pilot creator's HAIR list. |
 | `styles.<id>.name` | `string` | required | - | Its name in the HAIR list. |
 | `styles.<id>.body` | `string` | required | one of `female`, `male` | Whose list it is in. |
-| `styles.<id>.model` | `string` | required | - | res:// path of a GLB with the hair alone, in meshes named "hair.." (nothing else in it is used, and it needs no bones), made over the bald head of the casual pilot: assets/pilots/set4/apose_web_rigged.glb, a man's male_casual_rigged.glb. |
+| `styles.<id>.model` | `string` | - | - | res:// path of a GLB with the hair alone, in meshes named "hair.." (nothing else in it is used, and it needs no bones), made over the bald head of the casual pilot: assets/pilots/set4/apose_web_rigged.glb, a man's male_casual_rigged.glb. Needed unless there is "pilots". |
+| `styles.<id>.pilots` | `string` | - | - | For hair that needs a head of its own: res:// path of a folder with whole pilots, each under the name of the game's file it stands in for (master_medium.glb, hsd_medium.glb, msf_medium.glb, fu_medium.glb for the "like" medium; a man's m_, mhs_, msm_, mu_). An outfit that isn't there takes "model", else the game's hairstyle "like". |
 | `styles.<id>.like` | `string` | required | - | The game's hairstyle whose head it goes on, and the one that a player without the mod sees. Female: bob, ponytail, pigtails, medium, pixie, braid, twintails, topbun, spacebuns. Male: crewcut, spiky, medium, sidepart, slickback, messy. |
 | `styles.<id>.color` | `color` | - | - | The hair's own colour in its texture. In this colour it shows as painted, in any other it is tinted. Left out: the colour of "like". |
 | `styles.<id>.ears` | `array` | - | - | Only for hair made over another head than the game's: that head's left ear and right ear, as ear_l and ear_r in assets/wardrobe/eyes/face_points.json. |

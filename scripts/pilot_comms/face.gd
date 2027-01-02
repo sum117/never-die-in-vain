@@ -42,14 +42,14 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 				mesh.material_override = hair
 			else:
 				_read_hair(mesh)
-			if male == 0 and scene.resource_path.ends_with("hsd_ponytail.glb"):
+			if male == 0 and path == Set4Pilot.DIR + "hsd_ponytail.glb":
 				_clear_lashes(mesh)
 	if mat == null:
 		return false
 	if suit != "":
 		_suit = load(suit) as PackedScene
 	var part: Dictionary = Set4Pilot.HAIR.of(look)
-	if not part.is_empty():
+	if part.get("model", "") != "" and Set4Pilot.HAIR.whole(path).is_empty():
 		_hair = load(part.model) as PackedScene
 		var src := _hair.instantiate() if _hair != null else null
 		for mesh in Set4Pilot.HAIR._hair(src) if src is Node3D else []:

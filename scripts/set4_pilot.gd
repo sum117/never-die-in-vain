@@ -235,7 +235,11 @@ static func hairs(male: bool) -> Array:
 
 func build(path: String) -> void:
 	var own := CustomPilots.is_path(path)  # (a player's own character: scripts/custom_pilots.gd)
-	if not own and (not (path.begins_with(DIR) and path.ends_with(".glb")) or not ResourceLoader.exists(path)):  # (it comes over the network too)
+	var whole := not HAIR.whole(path).is_empty()  # (a mod's pilot with a hairstyle of its own: Set4Hair.model)
+	if whole and not HAIR.stands(path):
+		whole = false
+		path = DIR + path.get_file()
+	if not own and not whole and (not (path.begins_with(DIR) and path.ends_with(".glb")) or not ResourceLoader.exists(path)):  # (it comes over the network too)
 		push_warning("Set4Pilot: no model " + path)
 		path = DIR + "master_bob.glb"
 	_path = path
@@ -255,7 +259,7 @@ func build(path: String) -> void:
 	var hb := _sk.find_bone("Head")
 	var hy := (_chain(_sk) * _sk.get_bone_global_rest(hb)).origin.y
 	scale = Vector3.ONE * HEIGHT * HEAD_AT / hy * (CustomPilots.height(path) if own else 1.0)
-	if not own:
+	if not own and not whole:
 		FIT.roots(self)
 	_coat_springs()
 	process_priority = 10  # (after the clips have posed her this frame: dance_tick blends from and into them)
@@ -329,6 +333,9 @@ func set_skin(col: Color, on: MeshInstance3D = null) -> void:
 ## The hair in this colour (shaders/set4_hair_tint.gdshader: the strands' shading kept, the hue this), for a look with a
 ## hair colour of its own (Zero wing, PilotGen.ZERO "hair_tint"); everyone else wears their style's own.
 func set_hair_tint(col: Color, on: Node = model) -> void:
+	var mine: Dictionary = HAIR.whole(_path) if on == model else {}
+	if not mine.is_empty() and same_hair(col, Color(mine.color)):  # (a mod's whole pilot, painted in this colour)
+		return
 	for m in on.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if not mi.name.begins_with("hair"):
@@ -427,9 +434,10 @@ func _skin_mats() -> Array:
 ## The body a model's file is built on, by its prefix (every hairstyle shares its body's texture layout).
 func _iris_mask() -> Texture2D:
 	var f := _path.get_file()
-	var own := DIR + "masks/%s_iris.png" % f.get_basename()  # (a hairstyle's own: its body texture was re-baked, laid out anew)
-	if ResourceLoader.exists(own):
-		return load(own) as Texture2D
+	for dir in [_path.get_base_dir() + "/", DIR]:  # (a mod's whole pilot may have its own beside it)
+		var own: String = dir + "masks/%s_iris.png" % f.get_basename()  # (a hairstyle's own: its body texture was re-baked, laid out anew)
+		if ResourceLoader.exists(own):
+			return load(own) as Texture2D
 	var body := ""
 	for pre in BODY_OF:
 		if f.begins_with(pre):

@@ -6,6 +6,7 @@ extends RefCounted
 ## recolour mask. A look is assembled once in a small SubViewport (background + bust through
 ## shaders/portrait_recolour.gdshader for the hair, eye and skin colours), read back into an
 ## ImageTexture and cached, so drawing a portrait costs no more than drawing any texture.
+## A mod's hairstyle (Set4Hair) has no bust: that picture is taken of the 3D pilot with PILOT COMMS' camera (_film).
 ##   PilotPortrait.texture(look)         neutral
 ##   PilotPortrait.texture(look, true)   speaking
 ## The texture is returned at once and filled in a frame or two later (blank until then).
@@ -130,7 +131,8 @@ static func draw_memorial(ci: CanvasItem, tex: Texture2D, r: Rect2, dead: bool) 
 
 
 static func _key(look: Dictionary, talk: bool) -> String:
-	return "%s|%s|%s|%s|%d|%s|%s" % [layer_id(look), set4_hair_of(look), look.get("hair", ""), look.get("eyes", ""), int(look.get("skin", 1)), look.get("suit", ""), talk]  # (suit: the set 4 busts' trim)
+	return "%s|%s|%s|%s|%d|%s|%s%s" % [layer_id(look), set4_hair_of(look), look.get("hair", ""), look.get("eyes", ""), int(look.get("skin", 1)), look.get("suit", ""), talk,  # (suit: the set 4 busts' trim)
+		"|%s|%s" % [look["hair_part"], _models(look)] if _filmed(look) else ""]
 
 
 ## A picture's other version ("_casual", "_talk") at base (its path without .png), if it's there and of the same person: with
@@ -274,6 +276,8 @@ static func layer_paths(look: Dictionary) -> Array:
 	if painted != "":
 		var speaking := paired_path(id, false, true)
 		return [painted] if speaking == painted else [painted, speaking]
+	if _filmed(look):
+		return _models(look)
 	var out := []
 	var bases := [DIR + id, DIR + id + "_talk"]
 	if id.begins_with("s5_"):  # (its hair's own layer)
@@ -285,8 +289,8 @@ static func layer_paths(look: Dictionary) -> Array:
 	return out
 
 
-## Builds the layer stack for a look (also used by tools/preview_portraits.gd).
-static func build(look: Dictionary, talk := false) -> Control:
+## Builds the layer stack for a look (also used by tools/preview_portraits.gd), or puts the picture that was filmed on its background.
+static func build(look: Dictionary, talk := false, film: Control = null) -> Control:
 	var id := layer_id(look)
 	var root := Control.new()
 	root.size = Vector2(SIZE, SIZE)
@@ -304,6 +308,9 @@ static func build(look: Dictionary, talk := false) -> Control:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.size = root.size
 	root.add_child(bg)
+	if film != null:
+		root.add_child(film)
+		return root
 	var painted := cast_path(id)
 	if painted == "":
 		painted = paired_path(id, false, talk)
@@ -355,6 +362,80 @@ static func build(look: Dictionary, talk := false) -> Control:
 	return root
 
 
+## A pilot with a mod's hairstyle, which none of the busts has: the picture is taken of the 3D pilot, as PILOT COMMS films them (_film).
+static func _filmed(look: Dictionary) -> bool:
+	return look.has("hair_part") and not Set4Pilot.HAIR.of(look).is_empty() and layer_id(look).left(3) in ["s4_", "s5_"]
+
+
+## The look as the busts show it: in the hardsuit, with no hat, glasses or jacket.
+static func _bare(look: Dictionary) -> Dictionary:
+	var lk := look.duplicate()
+	lk["cos"] = {"hardsuit": Set4Pilot.FIT.worn(look, "hardsuit").get("id", "")}
+	return lk
+
+
+## The models in that picture: the pilot, and a mod's hardsuit and hair.
+static func _models(look: Dictionary) -> Array:
+	var lk := _bare(look)
+	var path := Set4Figure.model_of(lk)
+	var hair: String = Set4Pilot.HAIR.of(lk).model if Set4Pilot.HAIR.whole(path).is_empty() else ""
+	return [path, Set4Pilot.OUTFIT.suit(lk, path), hair].filter(func(f): return f != "")
+
+
+## The game closing with one still being made: waited for, as CustomPilots._let_go.
+static var _films := []
+static func _let_go() -> void:
+	for job in _films:
+		CustomPilots._collect(job)
+		job["face"].model.free()
+		job["feed"].free()
+	_films.clear()
+
+
+## The picture of a pilot who is filmed, null if the model has no face to draw on (a mod's may not): then it's the bust. The models are
+## read, and the face prepared, in the background.
+static func _film(look: Dictionary, talk: bool) -> Control:
+	var tree := Engine.get_main_loop() as SceneTree
+	var held := []
+	for f in _models(look):
+		if ResourceLoader.load_threaded_request(f) == OK:
+			while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await tree.process_frame
+			held.append(ResourceLoader.load_threaded_get(f))
+	if held.is_empty() or not held[0] is PackedScene:
+		return null
+	var lk := _bare(look)
+	var male := int(String(look.get("body", "female")) == "male")
+	var feed: SubViewport = load("res://scripts/pilot_comms/feed.gd").new()  # (not loaded with this script: only such a pilot needs it)
+	var face = feed.Face.new()
+	face.suit = Set4Pilot.OUTFIT.suit(lk, held[0].resource_path)
+	var job := {"face": face, "feed": feed, "held": held}
+	job["task"] = WorkerThreadPool.add_task(func(): feed.Face.Atlas.draw(); job["good"] = face.prepare(male, lk, held[0]), false, "filmed portrait")
+	_films.append(job)
+	Crash.at_quit(_let_go)
+	while not WorkerThreadPool.is_task_completed(job["task"]):
+		await tree.process_frame
+	CustomPilots._collect(job)
+	_films.erase(job)
+	if not job["good"]:
+		face.model.free()
+		feed.free()
+		return null
+	face.finish(lk)
+	feed.setup(Vector2i(SIZE, SIZE))
+	feed.use(face)
+	feed.animate(-2.43 * male, 0, 2 if talk else -1, Vector4.ZERO)  # (the moment the head is level: feed.gd's "phase" is 0)
+	feed._cam.position.z = 1.05  # (the head as big as on the busts, over their background)
+	feed._cam.environment.background_mode = Environment.BG_CLEAR_COLOR
+	feed.transparent_bg = true
+	feed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var pic := TextureRect.new()
+	pic.size = Vector2(SIZE, SIZE)
+	pic.add_child(feed)  # (drawn before the picture it's in, and freed with it)
+	pic.texture = feed.get_texture()
+	return pic
+
+
 static func _col(v: Variant, fallback: Color) -> Color:
 	if v is Color:
 		return v
@@ -367,8 +448,9 @@ static func _render(look: Dictionary, talk: bool, tex: ImageTexture, tries := 0)
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or DisplayServer.get_name() == "headless":
 		return
+	var film: Control = await _film(look, talk) if _filmed(look) else null
 	var vp := _take_vp(tree)
-	vp.add_child(build(look, talk))
+	vp.add_child(build(look, talk, film))
 	_stamp_n = _stamp_n % 4094 + 1  # (1..4094: never all black, never all white)
 	var stamp := _stamp_n
 	for r in _stamp_rects(stamp):

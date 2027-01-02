@@ -188,7 +188,8 @@ static func model_of(look: Dictionary) -> String:
 	if h in Set4Pilot.PETS:
 		return Set4Pilot.DIR + String(Set4Pilot.PETS[h])
 	var named: Dictionary = Set4Pilot.NAMED_LOOKS
-	return Set4Pilot.path_for(named.get(String(look.get("head_row", "")), look), "hardsuit")
+	var lk: Dictionary = named.get(String(look.get("head_row", "")), look)
+	return Set4Pilot.HAIR.model(lk, Set4Pilot.path_for(lk, "hardsuit"))
 
 
 func setup(look: Dictionary) -> void:

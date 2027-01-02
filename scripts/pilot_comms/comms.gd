@@ -102,7 +102,7 @@ static func model_for(lk: Dictionary) -> String:
 	if lk.is_empty():
 		return ""
 	var path := Set4Figure.model_of(lk)
-	var ok := path.begins_with(Set4Pilot.DIR + "hsd_") or path.begins_with(Set4Pilot.DIR + "mhs_")
+	var ok := path.get_file().begins_with("hsd_") or path.get_file().begins_with("mhs_")
 	return path if ok and ResourceLoader.exists(path) else ""
 
 

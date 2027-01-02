@@ -253,7 +253,8 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
                                  "model": "res://assets/pilots/hair/mymod_hime.glb"}}}
     "like" is the nearest of the game's hairstyles: yours goes on that one's head, which is open or painted where its own hair
     covers it, and players without your mod see that one. "color" is the hair's own colour.
-    The list of the hairstyles and more: MODDING.txt, "Pilot hairstyles".
+    The list of the hairstyles and more: MODDING.txt, "Pilot hairstyles". Hair that needs a head of its own can come as whole
+    pilots in a folder ("pilots"): see there too.
   * New clothes for the base, beside the casual ones: a GLB for each body, for every hairstyle at once. Model them over the bald
     base body, delete its head and what isn't yours, skin your meshes to its armature and export them with it. Put them in your
     Godot project, let it import (3a), and list them in a patch (5a), patches/<your mod id>/data/wardrobe.json:
