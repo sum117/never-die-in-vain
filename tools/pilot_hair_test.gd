@@ -46,7 +46,7 @@ func _run() -> void:
 	OS.add_logger(errors)
 	_entries()
 	H._styles.clear()
-	_whole(guard)
+	await _whole(guard)
 	H._styles.clear()
 	_heads()
 	H._read({"styles": {
@@ -291,7 +291,7 @@ func _whole(guard: GDScript) -> void:
 
 	# two hairstyles in one folder, each with its own colour, one of them with hat hair alone; and a hardsuit and a hat hair that can't be worn
 	H._opened.clear()
-	for f in [["hsd_bob.glb", "res://assets/wardrobe/hats/hat_boonie.glb"], ["master_bob.glb", DIR + "master_pixie.glb"]]:
+	for f in [["hsd_bob.glb", DIR + "masks/apose_web_rigged_iris.png"], ["master_bob.glb", DIR + "master_pixie.glb"]]:
 		held.append(load(f[1]).duplicate())
 		held[-1].take_over_path(at + f[0])
 	held.append(load("res://assets/wardrobe/hats/hat_boonie.glb").duplicate())
@@ -306,6 +306,10 @@ func _whole(guard: GDScript) -> void:
 		_ok(_p._path == at + "master_bob.glb" and _dyed(_p, t[1]), "the second hairstyle in a folder in %s" % t[0])
 	_ok(H.model(bob, DIR + "master_medium.glb") == DIR + "master_medium.glb", "a hairstyle takes the other's pilot")
 	_ok(still.layer_paths(bob) == [at + "hsd_bob.glb"], "a hardsuit nobody has opened yet: %s" % [still.layer_paths(bob)])
+	var film: Control = await still._film(bob, false)  # (the first to open it)
+	_ok(film != null and H._opened.get(at + "hsd_bob.glb") == false, "the portrait of a pilot whose hardsuit can't be read")
+	if film != null:
+		film.free()
 	_ok(_on(bob, H.model(bob, DIR + "hsd_bob.glb")) != null and _p._path == DIR + "hsd_bob.glb", "a hardsuit that can't be worn")
 	_ok(still.layer_paths(bob) == [DIR + "hsd_bob.glb", DIR + "master_bob.glb"], "the portrait then: %s" % [still.layer_paths(bob)])
 	H.look_over()

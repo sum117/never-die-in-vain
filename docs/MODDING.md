@@ -905,7 +905,7 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 - Make them as you would to replace the game's file: the same skeleton, the hair in meshes named `hair...`, a hardsuit's head in a mesh
   named `Head...`, its suit in one named `suit...`.
 - **An outfit that isn't there, or can't be used,** takes the hair of `model`, if the entry has one, and else the game's hairstyle `like`.
-- **Colour:** in `color` the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
+- **Colour:** in `color`, or very near it, the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
   your pilot's scalp: if it shows under the hair, give it a mesh of its own, named `hair...`, in one plain colour, and it's dyed too.
 - Clothes, hardsuits and jackets go on your pilots as on the game's. Hats and glasses go where the game's head of that file has its crown,
   ears and nose bridge: keep those in place.
