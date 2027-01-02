@@ -56,7 +56,7 @@ static func clean_look(look: Dictionary) -> Dictionary:
 	out.erase("body_file")
 	if look.has("set4"):  # (the one path a look carries: one of the game's own pilot models)
 		var p: String = look["set4"] if look["set4"] is String else ""
-		var ok := p.begins_with(Set4Pilot.DIR) and p.ends_with(".glb") and not is_path(p.trim_prefix("res://"))
+		var ok := p.get_base_dir() + "/" == Set4Pilot.DIR and p.ends_with(".glb") and not is_path(p.trim_prefix("res://"))
 		out["set4"] = p if ok else Set4Pilot.DIR + "master_bob.glb"
 	return out
 

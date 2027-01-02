@@ -232,6 +232,7 @@ func _whole(guard: GDScript) -> void:
 	var seen: Dictionary = base.iso_look(hers, "casual")
 	_ok(seen.set4 == DIR + "master_medium.glb" and guard.clean_look(seen).set4 == seen.set4, "over the network: %s" % seen.set4)
 	_ok(guard.clean_look(seen.merged({"set4": at + "master_medium.glb"}, true)).set4 == DIR + "master_bob.glb", "a mod's file from the network")
+	_ok(guard.clean_look({"set4": DIR + "mymod/master_medium.glb"}).set4 == DIR + "master_bob.glb", "a mod's file below the game's folder, from the network")
 	var chibi: Node3D = load("res://scripts/chibi.gd").new()
 	root.add_child(chibi)
 	chibi.setup(seen)
