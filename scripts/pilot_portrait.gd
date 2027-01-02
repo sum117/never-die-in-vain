@@ -468,27 +468,32 @@ static func _render(look: Dictionary, talk: bool, tex: ImageTexture, tries := 0)
 	# first second, a stall each. The RenderingDevice's async read hands the pixels over a frame or two
 	# later; the Compatibility renderer (no RenderingDevice) reads them the old way.
 	# (The RenderingDevice may only be used on the render thread: with a separate render thread
-	# (scripts/render_thread.gd) the read is started there, and its pixels handed back to the main thread;
+	# (scripts/render_thread.gd) the read is started there, and its pixels picked up here;
 	# with the default model call_on_render_thread runs it here and now.)
 	if RenderingServer.get_rendering_device() != null:
-		RenderingServer.call_on_render_thread(_read_on_render_thread.bind(vp.get_texture().get_rid(), vp, tex, look, talk, tries, stamp))
+		var got := []  # (not handed back by call_deferred: while the render thread loads a file for the ResourceLoader, a deferred call stays on it)
+		RenderingServer.call_on_render_thread(_read_on_render_thread.bind(vp.get_texture().get_rid(), got))
+		while got.is_empty() and is_instance_valid(vp):
+			await tree.process_frame
+		if not got.is_empty():
+			_apply(got[0], vp, tex, look, talk, tries, stamp)
 		return
 	_read_slow(vp, tex, look, talk, tries, stamp)
 
 
-static func _read_on_render_thread(vtex: RID, vp: Variant, tex: ImageTexture, look: Dictionary, talk: bool, tries: int, stamp: int) -> void:
+static func _read_on_render_thread(vtex: RID, got: Array) -> void:
 	var rd := RenderingServer.get_rendering_device()
 	var rid := RenderingServer.texture_get_rd_texture(vtex)
 	if rid.is_valid() and rd.texture_get_format(rid).format in [RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB]:
 		# (Never a lambda here: a read still on its way as the game closes is let go of after the scripts are gone, and a
 		# lambda takes its script with it, which crashed the exit. 2026-12-13, 2 closes in 45 of a short mission.)
-		if rd.texture_get_data_async(rid, 0, _read_done.bind(vp, tex, look, talk, tries, stamp)) == OK:
+		if rd.texture_get_data_async(rid, 0, _read_done.bind(got)) == OK:
 			return
-	_read_slow.call_deferred(vp, tex, look, talk, tries, stamp)
+	got.append(PackedByteArray())  # (_apply reads it the old way)
 
 
-static func _read_done(data: PackedByteArray, vp: Variant, tex: ImageTexture, look: Dictionary, talk: bool, tries: int, stamp: int) -> void:
-	_apply.call_deferred(data, vp, tex, look, talk, tries, stamp)
+static func _read_done(data: PackedByteArray, got: Array) -> void:
+	got.append(data)
 
 
 ## THE STAMP: a number of this read-back's own in the picture's four corners (3 px squares, drawn over everything, a bit
