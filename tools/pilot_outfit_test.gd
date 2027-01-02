@@ -600,6 +600,9 @@ func _entries() -> void:
 	_add({"id": "w_casual", "name": "Z", "slot": "jacket", "tier": "starter", "cuts": {"master_": JACKET}})
 	_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, S4.path_for({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, "hardsuit"))
 	_ok(_outfit().size() == 2 and Cos._opened.keys().all(func(k): return k[1] != "under_jacket"), "opened for a jacket that isn't worn: %s" % [Cos._opened.keys()])
+	# (no jacket: which of the game's models it is, and the hair's colour, which asks that too, are known without reading the suit)
+	Cos._opened.clear()
+	_ok(S4.path_for({"body": "female", "cos": {"hardsuit": "w_suit"}}, "hardsuit").get_file().begins_with("hsd_") and Cos._opened.is_empty(), "a hardsuit opened to choose the model")
 	# (a suit that no jacket goes over: the jacket isn't read either, in any cut)
 	Cos._items["w_suit"].jackets = false
 	Cos._items["w_casual"].cuts = {"msf_": HAT, "hsd_": HAT}
