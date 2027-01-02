@@ -901,6 +901,7 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 | `fu_medium.glb` (`mu_`) | an officer's uniform |
 | `master_cap.glb`, `hsd_cap.glb`, .. | under a hat, if you want other hat hair than the game's |
 | `masks/master_medium_iris.png`, .. | if the face's texture is laid out anew: the irises in white, for the eye colour |
+| `masks/hsd_medium_suit.png`, .. | if the suit's texture is laid out anew: its trim and lights in white, for the SUIT colour |
 
 - Make them as you would to replace the game's file: the same skeleton, the hair in meshes named `hair...`, a hardsuit's head in a mesh
   named `Head...`, its suit in one named `suit...`.
@@ -964,7 +965,7 @@ In a `bottom` or `shoes`, keep cloth and leather out of the `skin` mesh: legwear
 - The dog, the frog, the named cast and a player's own character (Custom pilots) don't wear any of it.
 - A wrong value is named on the MODS page. An item whose models aren't there is left out. With one the game can't use, the pilot keeps
   the game's own clothes.
-- **Tests:** `tools/pilot_outfit_test.gd`, on every casual model of the game.
+- **Tests:** `tools/pilot_outfit_test.gd`, on every casual model of the game; `tools/set4_suit_test.gd` for the SUIT colour.
 
 ### Hardsuits
 
@@ -989,6 +990,10 @@ the comms. It works as the clothes above do, and replaces the whole suit, so it 
 - **Close the collar round the neck, in front too, up to 1.51 m, a man's up to 1.53 m at the nape.** There the heads end that the game
   wears on a hardsuit: the neck stops, its edge is ragged, and a dark ring of the game's own collar is still on it (a man's has an
   orange stripe). Nothing else of the game's suit stays.
+- **The SUIT colour** that the player picks goes where a mask beside the model is white: for `mymod_type99_f.glb` that is
+  `masks/mymod_type99_f_suit.png` in the same folder, and a model for `under_jacket` needs its own. Paint the trim and the lights white, the
+  rest black, in a picture of exactly the size of the suit's texture. They keep their shading and glow. Without a mask the suit
+  keeps its own colours, as does a surface whose texture has another size or whose material is see-through, unlit or uses vertex colours.
 - Materials, a `skin` mesh, bones, draw calls, the picture and multiplayer are as above. A player without the mod sees the game's suit.
 - The pilot's own arms and body in the cockpit are another model and stay the game's, as do the suits of the mourners at a funeral.
 

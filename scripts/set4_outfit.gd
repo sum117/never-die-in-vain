@@ -72,7 +72,14 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 	if own.is_empty():
 		for m: MeshInstance3D in body:
 			_leave_out(m, p._sk, PARTS.keys(), WAIST[Set4Pilot.FIT.body_of(look)])
-	_put(p, ps)
+	var put := _put(p, ps)
+	var mask := Mods.picture("%s/masks/%s_suit.png" % [path.get_base_dir(), path.get_file().get_basename()])
+	if mask != null and p.trim != Color():
+		var on := []
+		for m: MeshInstance3D in put:
+			for s in m.mesh.get_surface_count():
+				on.append([m, s])
+		Set4Pilot._paint_suit(on, mask, p.trim, true)
 	return Set4Pilot.FIT.cut_for(Set4Pilot.FIT.jacket(look), p._path.get_file()) == "" or under_jacket(hardsuit(look), Set4Pilot.FIT.body_of(look)) != ""
 
 

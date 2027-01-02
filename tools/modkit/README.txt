@@ -115,6 +115,7 @@ It writes mods/game_files.txt.
 
   Lobby pilots           assets/pilots/set4/<prefix><hair>.glb          (reference/pilot_files.txt)
   Pilot eye colour       assets/pilots/set4/masks/<file>_iris.png
+  Pilot suit colour      assets/pilots/set4/masks/<file>_suit.png (new files: see 4b)
   Pilot animations       assets/quaternius/ual/UAL1_Standard.glb
   ... of your own        assets/quaternius/ual/UAL1_Female.glb, UAL1_Male.glb (new files: see 4b)
   TSF F-4                assets/tsf/f4/f4_torso.glb  (every body part, fingers, jump units)
@@ -290,6 +291,20 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
       assets/quaternius/hand/UAL_Hand     Hold_R (a cup or can held), Sip_R_f (the women's sip), Sip_R_m (the men's)
       assets/quaternius/hand/UAL_Smoke    Smoke_Rest, Smoke_Drag
   * Eye colour: masks/<file>_iris.png marks the irises (white = iris) so the player's eye colour shows.
+  * Suit colour: masks/<file>_suit.png marks the suit's trim and lights (white = trim, black or transparent = left as it is; a
+    middle grey already counts as white), and they take the player's SUIT colour, with the shading you drew. hsd_bob_suit.png is
+    for hsd_bob.glb, hsd_suit.png for every hsd_ hairstyle without its own. Under a fitted jacket she wears the msf_ model (he
+    the msm_ one), which needs a mask too. msm_cap.glb (he in a jacket and a hat) has another texture layout than the other
+    msm_ models, so give it its own. Cover the soft edge of a line, or its old colour stays there as a rim.
+    Make it the exact size of the texture it lies on: that of the mesh whose name begins with "suit", and on a model with no
+    such mesh the body's (there every mesh of the model with a texture of that size takes the mask, but for hair, jacket, eye
+    and iris ones). A mask of another size isn't used, and a suit of the same size but another layout needs a mask of its own.
+    With no mask the suit keeps its own colours. So does a "suit" mesh that is see-through or unlit, or uses vertex colours, an
+    occlusion texture or a moved or scaled texture (cutouts are fine). Lights that glow need a "suit" mesh: in the base and on
+    the field a suit painted on the body has no glow. The PILOT COMMS picture colours one painted on the body only if its
+    material has none of the above and the head is a mesh of its own.
+    A hardsuit for the wardrobe's slot, or a whole pilot for a hairstyle, has its masks beside its own model (docs/MODDING.md,
+    "Hardsuits"). A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
   * Eyes of their own: a mesh or a material whose name begins with "eye" (eye_white, eye_lash ..) or "iris" keeps its own
     material: the skin colour leaves it alone. An "iris" one takes the player's eye colour (multiplied with its texture, so
     paint it in greys), and needs no mask. A mesh named "iris" takes it on every material, so with the white or the pupil

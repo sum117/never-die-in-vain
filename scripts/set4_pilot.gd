@@ -36,6 +36,14 @@ const LEGS := ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "fo
 const SKIN_SHADER := preload("res://shaders/set4_skin.gdshader")
 const HAIR_SHADER := preload("res://shaders/set4_hair_tint.gdshader")
 const HAIR_CUT_SHADER := preload("res://shaders/set4_hair_tint_cut.gdshader")  # (a mod's hair cards)
+const SUIT_SHADER := preload("res://shaders/set4_suit.gdshader")
+const SUIT_FILTERS := ["filter_nearest", "filter_linear", "filter_nearest_mipmap", "filter_linear_mipmap",
+	"filter_nearest_mipmap_anisotropic", "filter_linear_mipmap_anisotropic"]  # (BaseMaterial3D.TextureFilter's order)
+const SUIT_DRAWN := ["albedo_texture", "albedo_color", "metallic", "metallic_texture", "metallic_texture_channel", "roughness",
+	"roughness_texture", "roughness_texture_channel", "normal_enabled", "normal_texture", "normal_scale", "emission_enabled",
+	"emission", "emission_texture", "emission_operator", "emission_energy_multiplier", "cull_mode", "transparency",
+	"alpha_scissor_threshold", "texture_filter", "texture_repeat"]  # (the settings _suit_material carries over)
+static var _suit_shaders := {}  # [filter, repeat, culling, transparency] -> SUIT_SHADER for that kind of material
 static var _hair_lum := {}  # a hair texture's path -> its texels' mean brightness (linear), for the tint
 const SHEET_SKIN := Color(0.98, 0.77, 0.63)  # the peach Meshy paints the skin (sRGB)
 ## Seated (the Developer 2026-11-02: "fix seats ... so that they align properly, dont move around when you talk to them,
@@ -101,6 +109,7 @@ var ap_up: AnimationPlayer  # (the held thing's sips / drags: the upper body's b
 var ap_grip: AnimationPlayer  # (the fingers round what she holds: hand/Grip_<name>, over both)
 
 var model: Node3D
+var _toned := false  # (set_skin has run: every body surface is in SKIN_SHADER)
 var ap: AnimationPlayer
 var _sk: Skeleton3D
 var _sit_hip := -1.0
@@ -111,6 +120,7 @@ var _sit_k := 0.0
 var _model_at := Vector3.ZERO
 var _path := ""
 var tone := Color()  # the skin tone she was given last, for the skin of clothes put on after it (Color(): none)
+var trim := Color()  # the suit's colour likewise, for a mod's hardsuit
 ## A Mixamo dance over everything else (LobbyDance: G in the base), its name or "" none; dance_t its clock (s).
 var dance := ""
 var dance_t := 0.0
@@ -299,6 +309,7 @@ static func _eye_part(mi: MeshInstance3D, s: int, pre: Array = ["eye", "iris"]) 
 ## hair keeps its own material. On: only this mesh (the skin of a mod's outfit, put on after the rest).
 func set_skin(col: Color, on: MeshInstance3D = null) -> void:
 	tone = col
+	_toned = _toned or on == null
 	for m in model.find_children("*", "MeshInstance3D", true, false) if on == null else [on]:
 		var mi := m as MeshInstance3D
 		if mi.has_meta("worn") and mi.name.begins_with("outfit") or mi.name.begins_with("hair") or mi.name.begins_with("jacket") or String(mi.name).to_lower().begins_with("suit"):  # ("suit*": Codex's palette-textured hardsuit, no skin on it, 2026-12-15)
@@ -309,26 +320,40 @@ func set_skin(col: Color, on: MeshInstance3D = null) -> void:
 			var cur := mi.get_active_material(s)
 			var sm := cur as ShaderMaterial
 			if sm == null or sm.shader != SKIN_SHADER:
-				var bm := cur as BaseMaterial3D
-				if bm == null or bm.albedo_texture == null and not mi.has_meta("worn"):
+				sm = _skin_material(cur as BaseMaterial3D, mi.has_meta("worn"))
+				if sm == null:
 					continue
-				var tex := bm.albedo_texture
-				if tex == null:  # (an outfit's skin in one plain colour)
-					var dot := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
-					dot.fill(bm.albedo_color)
-					tex = ImageTexture.create_from_image(dot)
-				sm = ShaderMaterial.new()
-				sm.shader = SKIN_SHADER
-				sm.set_shader_parameter("albedo_tex", tex)
-				sm.set_shader_parameter("has_normal", bm.normal_enabled and bm.normal_texture != null)
-				sm.set_shader_parameter("normal_tex", bm.normal_texture)
-				sm.set_shader_parameter("has_orm", bm.roughness_texture != null)
-				sm.set_shader_parameter("orm_tex", bm.roughness_texture)
-				sm.set_shader_parameter("roughness", bm.roughness)
-				sm.set_shader_parameter("metallic", bm.metallic)
-				sm.set_shader_parameter("sheet_skin", SHEET_SKIN)
 				mi.set_surface_override_material(s, sm)
 			sm.set_shader_parameter("skin", col)
+
+
+## A body surface's own material in shaders/set4_skin.gdshader, the skin as drawn; null if it has no texture. Plain: one colour will do
+## (an outfit's skin).
+static func _skin_material(bm: BaseMaterial3D, plain := false) -> ShaderMaterial:
+	if bm == null or bm.albedo_texture == null and not plain:
+		return null
+	var sm := _as_shader(bm, SKIN_SHADER)
+	if bm.albedo_texture == null:
+		var dot := Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+		dot.fill(bm.albedo_color)
+		sm.set_shader_parameter("albedo_tex", ImageTexture.create_from_image(dot))
+	sm.set_shader_parameter("sheet_skin", SHEET_SKIN)
+	sm.set_shader_parameter("skin", SHEET_SKIN)
+	return sm
+
+
+## A model's own material, its textures handed to one of our shaders.
+static func _as_shader(bm: BaseMaterial3D, shader: Shader) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = shader
+	sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
+	sm.set_shader_parameter("has_normal", bm.normal_enabled and bm.normal_texture != null)
+	sm.set_shader_parameter("normal_tex", bm.normal_texture)
+	sm.set_shader_parameter("has_orm", bm.roughness_texture != null)
+	sm.set_shader_parameter("orm_tex", bm.roughness_texture)
+	sm.set_shader_parameter("roughness", bm.roughness)
+	sm.set_shader_parameter("metallic", bm.metallic)
+	return sm
 
 
 ## The hair in this colour (shaders/set4_hair_tint.gdshader: the strands' shading kept, the hue this), for a look with a
@@ -413,7 +438,7 @@ func set_eyes(col: Color) -> void:
 	var mask := _iris_mask()
 	if mask == null:
 		return
-	if _skin_mats().is_empty():
+	if not _toned:
 		set_skin(SHEET_SKIN)  # (the shader swapped in, the skin as drawn)
 	for sm in _skin_mats():
 		sm.set_shader_parameter("iris_mask", mask)
@@ -425,6 +450,8 @@ func _skin_mats() -> Array:
 	var out := []
 	for m in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
+		if String(mi.name).to_lower().begins_with("suit"):  # (no skin and no eyes on it: as set_skin)
+			continue
 		for s in mi.mesh.get_surface_count():
 			var sm := mi.get_surface_override_material(s) as ShaderMaterial
 			if sm != null and sm.shader == SKIN_SHADER:
@@ -446,6 +473,104 @@ func _iris_mask() -> Texture2D:
 			break
 	var mp := DIR + "masks/%s_iris.png" % body
 	return load(mp) as Texture2D if body != "" and ResourceLoader.exists(mp) else null
+
+
+## The suit's trim and lights in this colour, where the model's mask is white (_suit_mask; none: as built). The mask lies on
+## the "suit*" mesh of a model that has one (the hardsuit's palette), else on the body. A surface whose texture has another
+## size keeps its material: the mask was drawn for another one (a mod's suit under the game's mask). `own_look`: a body
+## that set_skin never sees (PILOT COMMS) is drawn on as it was, not in the skin's shader.
+func set_suit(col: Color, own_look := false) -> void:
+	trim = col.clamp() if is_finite(col.r + col.g + col.b) else Color("#c8322e")  # (another player's can be any number, and it glows)
+	var mask := _suit_mask()
+	if mask == null:
+		return
+	var on := []  # [mesh, surface]: the "suit*" meshes', or the body's
+	var body := []
+	var has_mesh := false
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.owner != model:  # (a hat, glasses, what she holds: put on her, not the model's own)
+			continue
+		var nm := String(mi.name).to_lower()
+		var is_suit := nm.begins_with("suit")
+		has_mesh = has_mesh or is_suit
+		if nm.begins_with("hair") or nm.begins_with("jacket"):
+			continue
+		for s in mi.mesh.get_surface_count():
+			(on if is_suit else body).append([mi, s])
+	_paint_suit(on if has_mesh else body, mask, trim, has_mesh or own_look)
+
+
+## These surfaces, each [mesh, surface], in this colour where the mask is white; one whose texture has another size stays as it is. Plain: in
+## the suit's own shader, not in the skin's.
+static func _paint_suit(on: Array, mask: Texture2D, col: Color, plain: bool) -> void:
+	for o: Array in on:
+		var mi: MeshInstance3D = o[0]
+		var m := mi.get_active_material(o[1])
+		var tex := _albedo_of(m)
+		if tex == null or tex.get_size() != mask.get_size() or _eye_part(mi, o[1]):
+			continue
+		var sm: ShaderMaterial
+		if m is ShaderMaterial:
+			sm = m.duplicate()  # (her own copy: a mod's mesh can come in our shader, and every pilot shares it)
+		else:
+			sm = _suit_material(m as BaseMaterial3D) if plain else _skin_material(m as BaseMaterial3D)
+		if sm == null or not (sm.shader in [SKIN_SHADER, SUIT_SHADER] or sm.shader in _suit_shaders.values()):
+			continue
+		mi.set_surface_override_material(o[1], sm)
+		sm.set_shader_parameter("suit_mask", mask)
+		sm.set_shader_parameter("has_suit", true)
+		sm.set_shader_parameter("suit", col)
+
+
+static func _albedo_of(m: Material) -> Texture2D:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).albedo_texture
+	return (m as ShaderMaterial).get_shader_parameter("albedo_tex") as Texture2D if m is ShaderMaterial else null
+
+
+## A suit's own material in shaders/set4_suit.gdshader, which draws it the same; null if it has something that shader doesn't
+## draw (see-through, vertex colours ..): that suit stays as built.
+static func _suit_material(bm: BaseMaterial3D) -> ShaderMaterial:
+	if not bm is StandardMaterial3D or not bm.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR] or bm.metallic_texture != bm.roughness_texture \
+			or (bm.metallic_texture != null and (bm.roughness_texture_channel != BaseMaterial3D.TEXTURE_CHANNEL_GREEN or bm.metallic_texture_channel != BaseMaterial3D.TEXTURE_CHANNEL_BLUE)):
+		return null
+	var plain := StandardMaterial3D.new()
+	for p in bm.get_property_list():
+		var k := String(p.name)
+		if p.usage & PROPERTY_USAGE_STORAGE and not k in SUIT_DRAWN and not k.begins_with("resource_") and not k.begins_with("metadata/") \
+				and bm.get(k) != plain.get(k):
+			return null
+	var kind := [bm.texture_filter, bm.texture_repeat, bm.cull_mode, bm.transparency]
+	if not _suit_shaders.has(kind):
+		var sh := Shader.new()
+		sh.code = "#define FILTER %s\n#define REPEAT %s\n#define CULL %s\n%s" % [SUIT_FILTERS[bm.texture_filter],
+			"repeat_enable" if bm.texture_repeat else "repeat_disable", ["cull_back", "cull_front", "cull_disabled"][bm.cull_mode],
+			"#define CUTOUT\n" if bm.transparency else ""] + SUIT_SHADER.code
+		_suit_shaders[kind] = sh
+	var sm := _as_shader(bm, _suit_shaders[kind])
+	sm.set_shader_parameter("normal_scale", bm.normal_scale)
+	sm.set_shader_parameter("albedo", bm.albedo_color)
+	sm.set_shader_parameter("cutoff", bm.alpha_scissor_threshold)
+	if bm.emission_enabled:  # (a colour, a texture, or both: added or multiplied, as BaseMaterial3D does)
+		var e := bm.emission.srgb_to_linear() * bm.emission_energy_multiplier
+		var col := Vector3(e.r, e.g, e.b)
+		var mul := bm.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY  # (no texture: black, so no glow, there too)
+		sm.set_shader_parameter("glow_tex", bm.emission_texture)
+		sm.set_shader_parameter("glow_mul", col if mul else Vector3.ONE * bm.emission_energy_multiplier)
+		sm.set_shader_parameter("glow_add", Vector3.ZERO if mul else col)
+	return sm
+
+
+## masks/<model>_suit.png (hsd_bob_suit.png), else the one all hairstyles of its outfit share (hsd_suit.png): beside a mod's whole pilot, else
+## the game's. A mod's can be a plain .png (Mods.picture).
+func _suit_mask() -> Texture2D:
+	var f := _path.get_file().get_basename()
+	for dir in [_path.get_base_dir() + "/", DIR]:
+		for of in [f, f.get_slice("_", 0)]:
+			var mask := Mods.picture("%smasks/%s_suit.png" % [dir, of])
+			if mask != null:
+				return mask
+	return null
 
 
 ## Each frame from the Chibi: the clip for how it moves (the sprint only where a mod brings one: _own_clip; else the Chibi's).

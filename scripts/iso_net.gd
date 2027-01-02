@@ -298,7 +298,7 @@ func _own_body(slot: int, data: Dictionary, tries := 10) -> void:
 	if own != "":
 		var lk: Dictionary = (others[slot]["w"] as IsoWalker).chibi.look.duplicate()
 		lk["set4"] = own
-		for k in ["set4_skin", "set4_eyes", "set4_hair_col", "cos"]:  # (as their maker made them, as ChibiLobby.iso_look)
+		for k in ["set4_skin", "set4_eyes", "set4_suit", "set4_hair_col", "cos"]:  # (as their maker made them, as ChibiLobby.iso_look)
 			lk.erase(k)
 		(others[slot]["w"] as IsoWalker).chibi.setup(lk)
 	elif tries > 0 and CustomPilots.matching(data["look"]):

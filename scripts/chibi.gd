@@ -308,6 +308,8 @@ func setup(p_look: Dictionary) -> void:
 			_s4.set_skin(SKIN_TONES[clampi(int(look["set4_skin"]), 0, SKIN_TONES.size() - 1)])
 		if look.has("set4_eyes"):  # (the look's eye colour through the model's iris mask)
 			_s4.set_eyes(_col(look["set4_eyes"], Color("#c9862a")))
+		if look.has("set4_suit"):  # (the look's suit colour on the trim, through the model's suit mask)
+			_s4.set_suit(_col(look["set4_suit"], Color("#c8322e")))
 		if look.has("set4_hair_col"):  # (a hair colour of its own, not the style's: Set4Pilot.set_hair_tint)
 			_s4.set_hair_tint(_col(look["set4_hair_col"], Color("#3b2a22")))
 		_s4.wear(look)

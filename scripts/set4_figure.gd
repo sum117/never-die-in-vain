@@ -207,6 +207,8 @@ func setup(look: Dictionary) -> void:
 		s4.set_skin(Chibi.SKIN_TONES[clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)])
 		if look.has("eyes"):
 			s4.set_eyes(Chibi._col(look["eyes"], Color("#c9862a")))
+		if look.has("suit"):
+			s4.set_suit(Chibi._col(look["suit"], Color("#c8322e")))
 		var hc := Set4Pilot.hair_tint_of(look)  # (Zero wing's own hair, a generated pilot's portrait's)
 		if hc != "":
 			s4.set_hair_tint(Color(hc))

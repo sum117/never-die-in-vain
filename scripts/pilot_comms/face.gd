@@ -67,7 +67,6 @@ func finish(look: Dictionary) -> void:
 	mat.set_shader_parameter("sheet", Atlas.texture())
 	if look.is_empty():
 		return
-	Set4Pilot._hair_lum.merge(_lums)
 	var painter := Set4Pilot.new()
 	painter.model = model
 	painter._sk = sk
@@ -78,6 +77,8 @@ func finish(look: Dictionary) -> void:
 	Set4Pilot.HAIR.wear(painter, look)
 	_hair = null
 	painter.tone = Chibi.SKIN_TONES[clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)]
+	if look.has("suit"):
+		painter.set_suit(Chibi._col(look["suit"], Color("#c8322e")), true)
 	Set4Pilot.OUTFIT.wear(painter, look)
 	_suit = null
 	painter.model = null
