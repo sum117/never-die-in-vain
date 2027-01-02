@@ -154,14 +154,17 @@ static func request(looks: Array) -> void:
 	_pending.clear()
 	if DisplayServer.get_name() == "headless":  # (the dummy renderer's textures and meshes aren't safe to make on two threads: a test's
 		return  # load now and then lost one, 2026-12-11; warm() reads them itself)
+	Cosmetics.ahead = _ask  # (a mod's clothes, not opened yet: here on this thread it would hold the mission)
 	for look in looks:
-		if not wears(look):
-			continue
-		for p in [model_of(look), Set4Pilot.OUTFIT.suit(look, model_of(look))]:
-			if p in _pending or ResourceLoader.has_cached(p) or not ResourceLoader.exists(p):
-				continue
-			if ResourceLoader.load_threaded_request(p, "PackedScene") == OK:
-				_pending.append(p)
+		if wears(look):
+			_ask(model_of(look))
+			_ask(Set4Pilot.OUTFIT.suit(look, model_of(look)))
+	Cosmetics.ahead = Callable()
+
+
+static func _ask(p: String) -> void:
+	if not p in _pending and not ResourceLoader.has_cached(p) and ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p, "PackedScene") == OK:
+		_pending.append(p)
 
 
 ## The figure for a look: a Set4Figure where there's a set 4 model for it, else PilotFigure's.

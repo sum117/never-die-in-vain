@@ -29,8 +29,7 @@ static func made_for(item: Dictionary) -> String:
 static func how_worn(item: Dictionary) -> String:
 	if not item.get("slot") in Set4Pilot.OUTFIT.COVERS:
 		return ""
-	var open: Dictionary = item.under_jacket if item.slot == "hardsuit" else item.models if item.jackets else {}
-	var closed: Array = item.models.keys().filter(func(body): return not open.has(body))
+	var closed: Array = item.models.keys().filter(func(body): return not Set4Pilot.OUTFIT.takes_jacket(item, body))
 	return ("Replaces the casual clothes. " if item.slot == "outfit" else "Shows under a skirt or shorts. " if item.slot == "legwear" else "Replaces the hardsuit, in missions too. " if item.slot == "hardsuit" else "") + ("" if closed.is_empty() else "No jacket over it. " if closed.size() == item.models.size() else "No jacket over the %s's. " % ("woman" if closed[0] == "female" else "man"))
 
 
@@ -271,10 +270,10 @@ static func cut_for(item: Dictionary, file: String) -> String:
 	var cuts: Dictionary = item.get("cuts", {})
 	var cut := ""
 	for prefix: String in cuts:
-		if file.begins_with(prefix) and prefix.length() > cut.length() and Cosmetics.opens(item, cuts[prefix]):
+		if file.begins_with(prefix) and prefix.length() > cut.length() and Cosmetics.opens(item, "cuts", prefix):
 			cut = prefix
 	for prefix in ["msm_", "m_"] if file in [DOG, FROG] else []:
-		if cut == "" and cuts.has(prefix) and Cosmetics.opens(item, cuts[prefix]):
+		if cut == "" and cuts.has(prefix) and Cosmetics.opens(item, "cuts", prefix):
 			cut = prefix
 	return cut
 
