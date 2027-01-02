@@ -896,7 +896,7 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 | File | Worn |
 |---|---|
 | `master_medium.glb` (a man's `m_`) | about the base |
-| `hsd_medium.glb` (`mhs_`) | the hardsuit, in the base, in missions, on the comms and in the portrait |
+| `hsd_medium.glb` (`mhs_`) | the hardsuit, in the base, in missions, on the comms and in the portrait. Without it those have the hair of `model`, else of `like` |
 | `msf_medium.glb` (`msm_`) | the slimmer hardsuit under a jacket |
 | `fu_medium.glb` (`mu_`) | an officer's uniform |
 | `master_cap.glb`, `hsd_cap.glb`, .. | under a hat, if you want other hat hair than the game's |
@@ -907,7 +907,8 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 - **An outfit that isn't there, or can't be used,** takes the hair of `model`, if the entry has one, and else the game's hairstyle `like`.
 - **Colour:** in `color` the hair shows as you painted it. In any other colour the meshes named `hair...` are dyed. The game paints no roots on
   your pilot's scalp: if it shows under the hair, give it a mesh of its own, named `hair...`, in one plain colour, and it's dyed too.
-- Clothes, hardsuits, jackets, hats and glasses go on your pilots as on the game's.
+- Clothes, hardsuits and jackets go on your pilots as on the game's. Hats and glasses go where the game's head of that file has its crown,
+  ears and nose bridge: keep those in place.
 
 ## Pilot outfits
 
