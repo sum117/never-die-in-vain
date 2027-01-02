@@ -125,6 +125,9 @@ func _clear_lashes(mi: MeshInstance3D) -> void:
 
 ## The face's own coordinates (UV2: the front of the head seen flat on, at rest) on a private copy of the head's mesh.
 func _bind_face(mi: MeshInstance3D) -> void:
+	var skin := mi.get_active_material(0) as BaseMaterial3D if mi.mesh != null and mi.mesh.get_surface_count() > 0 else null
+	if skin == null:  # (a mod's head may be painted another way)
+		return
 	var arrays := mi.mesh.surface_get_arrays(0)
 	var uv := PackedVector2Array()
 	var eye_y := 1.595 if male == 0 else 1.611
@@ -138,7 +141,7 @@ func _bind_face(mi: MeshInstance3D) -> void:
 	copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mat = ShaderMaterial.new()
 	mat.shader = FACE
-	mat.set_shader_parameter("original", (mi.get_active_material(0) as BaseMaterial3D).albedo_texture)
+	mat.set_shader_parameter("original", skin.albedo_texture)
 	mat.set_shader_parameter("male", float(male))
 	mat.set_shader_parameter("iris", Color("48c2bd") if male == 0 else Color("ed9630"))
 	mi.mesh = copy

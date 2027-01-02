@@ -402,10 +402,10 @@ static func _film(look: Dictionary, talk: bool) -> Control:
 	var tree := Engine.get_main_loop() as SceneTree
 	var held := []
 	for f in _models(look):
-		if ResourceLoader.load_threaded_request(f) == OK:
-			while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await tree.process_frame
-			held.append(ResourceLoader.load_threaded_get(f))
+		var asked := ResourceLoader.load_threaded_request(f) == OK
+		while asked and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		held.append(ResourceLoader.load_threaded_get(f) if asked else null)
 	if held.is_empty() or not held[0] is PackedScene:
 		return null
 	var path: String = held[0].resource_path
@@ -416,7 +416,7 @@ static func _film(look: Dictionary, talk: bool) -> Control:
 	var feed: SubViewport = load("res://scripts/pilot_comms/feed.gd").new()  # (not loaded with this script: only such a pilot needs it)
 	var face = feed.Face.new()
 	face.suit = Set4Pilot.OUTFIT.suit(lk, path)
-	var job := {"face": face, "feed": feed, "held": held}
+	var job := {"face": face, "feed": feed, "held": held, "good": false}
 	job["task"] = WorkerThreadPool.add_task(func(): feed.Face.Atlas.draw(); job["good"] = face.prepare(male, lk, held[0]), false, "filmed portrait")
 	_films.append(job)
 	Crash.at_quit(_let_go)

@@ -258,6 +258,17 @@ func _whole(guard: GDScript) -> void:
 	face.finish(hers.merged({"hair": brown}, true))
 	_ok(_dyed(face, brown), "on the comms, dyed the colour of the game's hairstyle")
 	face.model.free()
+	# a head painted another way has no drawn face: the still picture is kept
+	var odd: Node3D = load(at + "hsd_medium.glb").instantiate()
+	for mi: MeshInstance3D in odd.find_children("Head*", "MeshInstance3D", true, false):
+		mi.mesh = mi.mesh.duplicate()
+		mi.mesh.surface_set_material(0, ShaderMaterial.new())
+	var painted := PackedScene.new()
+	painted.pack(odd)
+	odd.free()
+	var other: RefCounted = face.get_script().new()
+	_ok(not other.prepare(0, hers, painted), "the comms' head of a model with a material of its own")
+	other.model.free()
 	var still: GDScript = load("res://scripts/pilot_portrait.gd")
 	var dressed: Dictionary = hers.merged({"cos": {"head": "hat_boonie", "jacket": "jacket_bomber"}})
 	_ok(still.layer_paths(dressed) == [at + "hsd_medium.glb"], "the still portrait, in a hat and a jacket: %s" % [still.layer_paths(dressed)])

@@ -896,7 +896,7 @@ outfit's prefix and the hairstyle in `like`. For `"like": "medium"`, `"pilots": 
 | File | Worn |
 |---|---|
 | `master_medium.glb` (a man's `m_`) | about the base |
-| `hsd_medium.glb` (`mhs_`) | the hardsuit, in the base, in missions and on the comms |
+| `hsd_medium.glb` (`mhs_`) | the hardsuit, in the base, in missions, on the comms and in the portrait |
 | `msf_medium.glb` (`msm_`) | the slimmer hardsuit under a jacket |
 | `fu_medium.glb` (`mu_`) | an officer's uniform |
 | `master_cap.glb`, `hsd_cap.glb`, .. | under a hat, if you want other hat hair than the game's |

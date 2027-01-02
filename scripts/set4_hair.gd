@@ -208,7 +208,9 @@ static func _usable(id: String, it) -> bool:
 	if not it.get("like") is String or not it.like in game:
 		return _note(id, it, "like", "needs a \"like\", one of %s: left out" % ", ".join(game))
 	if it.has("pilots") and not _has_pilot(it):
-		_note(id, it, "pilots", "\"pilots\": %s has none of %s: not used" % [str(it.pilots).left(120), ", ".join(_files(it))])
+		_note(id, it, "pilots", "\"pilots\": %s has none of %s: %s" % [str(it.pilots).left(120), ", ".join(_files(it)), "not used" if it.has("model") else "left out"])
+		if not it.has("model"):
+			return false
 		it.erase("pilots")
 	if it.has("model") or not it.has("pilots"):
 		if not it.get("model") is String or not ResourceLoader.exists(it.model, "PackedScene"):
