@@ -8,6 +8,7 @@ extends Node3D
 ## Lobby only: portraits, the cockpit and the mission figures still read the old look fields.
 
 const FIT := preload("res://scripts/wardrobe_fit.gd")
+const HAIR := preload("res://scripts/set4_hair.gd")
 const DIR := "res://assets/pilots/set4/"
 const WALK_LIB := "res://assets/quaternius/ual/UAL1_Standard.glb"
 const LIB2 := "res://assets/quaternius/ual2/UAL2.glb"  # (IsoLife's "ual2/<name>" clips)
@@ -33,6 +34,7 @@ const TRUNK := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
 const LEGS := ["thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const SKIN_SHADER := preload("res://shaders/set4_skin.gdshader")
 const HAIR_SHADER := preload("res://shaders/set4_hair_tint.gdshader")
+const HAIR_CUT_SHADER := preload("res://shaders/set4_hair_tint_cut.gdshader")  # (a mod's hair cards)
 static var _hair_lum := {}  # a hair texture's path -> its texels' mean brightness (linear), for the tint
 const SHEET_SKIN := Color(0.98, 0.77, 0.63)  # the peach Meshy paints the skin (sRGB)
 ## Seated (the Developer 2026-11-02: "fix seats ... so that they align properly, dont move around when you talk to them,
@@ -151,7 +153,7 @@ func _notification(what: int) -> void:
 static func path_for(look: Dictionary, outfit: String) -> String:
 	var male := String(look.get("body", "female")) == "male"
 	var hairs: Array = HAIR_M + SPECIAL_M if male else HAIR_F
-	var h := String(look.get("set4_hair", ""))
+	var h := String(HAIR.of(look).get("like", look.get("set4_hair", "")))
 	if h not in hairs:
 		var old: Array = FROM_OLD_M if male else FROM_OLD_F
 		h = old[posmod(int(look.get("hair_style", 0)), old.size())]
@@ -184,24 +186,44 @@ static func hair_tint_of(look: Dictionary) -> String:
 	for k in (HAIR_M + SPECIAL_M if male else HAIR_F):
 		if h.ends_with(String(k)):
 			h = String(k)
-	var own := Color(String(HAIR_HEX_M.get(h, HAIR_HEX.get(h, "#3b2a22")) if male else HAIR_HEX.get(h, "#3b2a22")))
-	var c := Color(col)
-	return col if absf(c.r - own.r) + absf(c.g - own.g) + absf(c.b - own.b) > 0.12 else ""
+	return "" if same_hair(Color(col), Color(hair_hex(h, male))) else col
+
+
+static func same_hair(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) <= 0.12
+
+
+static func hair_hex(style: String, male: bool) -> String:
+	return HAIR_HEX_M.get(style, HAIR_HEX.get(style, "#3b2a22")) if male else HAIR_HEX.get(style, "#3b2a22")
 
 
 static func set_hair(look: Dictionary, i: int) -> void:
-	var hs: Array = hairs(String(look.get("body", "female")) == "male")
-	var h := String(hs[posmod(i, hs.size())])
-	look["set4_hair"] = h
-	look["hair"] = HAIR_HEX_M.get(h, HAIR_HEX.get(h, "#3b2a22")) if String(look.get("body", "female")) == "male" else HAIR_HEX.get(h, "#3b2a22")
+	var male := String(look.get("body", "female")) == "male"
+	var hs := hairs(male)
+	var mods := HAIR.ids(male)
+	i = posmod(i, hs.size() + mods.size())
+	look.erase("hair_part")
+	if i >= hs.size():
+		HAIR.choose(look, mods[i - hs.size()])
+		return
+	look["set4_hair"] = hs[i]
+	look["hair"] = hair_hex(hs[i], male)
+
+
+## Where a look's hairstyle is in hair_names, -1 for one that isn't offered.
+static func hair_index(look: Dictionary) -> int:
+	var male := String(look.get("body", "female")) == "male"
+	var part := HAIR.of(look)
+	return hairs(male).find(look.get("set4_hair", "")) if part.is_empty() else hairs(male).size() + HAIR.ids(male).find(part.id)
 
 
 static func on() -> bool:  # (--old-pilots: the old chibi and creator rows)
 	return "--old-pilots" not in OS.get_cmdline_user_args()
 
 
+## The creator's HAIR list: the game's own (hairs), then the mods'.
 static func hair_names(male: bool) -> Array:
-	return HAIR_NAMES_M if male else HAIR_NAMES_F
+	return (HAIR_NAMES_M if male else HAIR_NAMES_F) + HAIR.names(male)
 
 
 static func hairs(male: bool) -> Array:
@@ -253,6 +275,7 @@ func wear(look: Dictionary) -> void:
 	if CustomPilots.is_path(_path):
 		return
 	FIT.dress(self, look)
+	HAIR.wear(self, look)
 	Set4Hat.wear(self, look)
 	Set4Hat.wear_eyes(self, look)
 
@@ -295,8 +318,8 @@ func set_skin(tone: Color) -> void:
 
 ## The hair in this colour (shaders/set4_hair_tint.gdshader: the strands' shading kept, the hue this), for a look with a
 ## hair colour of its own (Zero wing, PilotGen.ZERO "hair_tint"); everyone else wears their style's own.
-func set_hair_tint(col: Color) -> void:
-	for m in model.find_children("*", "MeshInstance3D", true, false):
+func set_hair_tint(col: Color, on: Node = model) -> void:
+	for m in on.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if not mi.name.begins_with("hair"):
 			continue
@@ -304,7 +327,7 @@ func set_hair_tint(col: Color) -> void:
 			if _eye_part(mi, s):  # (a head modelled in one piece)
 				continue
 			var tinted := mi.get_active_material(s) as ShaderMaterial
-			if tinted != null and tinted.shader == HAIR_SHADER:
+			if tinted != null and tinted.shader in [HAIR_SHADER, HAIR_CUT_SHADER]:
 				tinted.set_shader_parameter("hair", col)
 				continue
 			var bm := mi.get_active_material(s) as BaseMaterial3D
@@ -317,6 +340,9 @@ func set_hair_tint(col: Color) -> void:
 				continue
 			var sm := ShaderMaterial.new()
 			sm.shader = HAIR_SHADER
+			if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				sm.shader = HAIR_CUT_SHADER
+				sm.set_shader_parameter("cut", bm.alpha_scissor_threshold / maxf(bm.albedo_color.a, 0.01))  # (the material's own alpha counts too)
 			sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
 			sm.set_shader_parameter("has_normal", bm.normal_enabled and bm.normal_texture != null)
 			sm.set_shader_parameter("normal_tex", bm.normal_texture)

@@ -126,7 +126,7 @@ static func warm_more(looks: Array) -> int:
 	for look in looks:
 		if not wears(look):
 			continue
-		var key := model_of(look) + "|" + str(look.get("hair_style", "")) + "|" + str(look.get("set4_hair", ""))
+		var key := model_of(look) + "|" + str(look.get("hair_style", "")) + "|" + str(look.get("set4_hair", "")) + "|" + str(look.get("hair_part", ""))
 		if _warm_keys.has(key):
 			continue
 		_warm_keys[key] = true

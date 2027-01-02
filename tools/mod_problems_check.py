@@ -19,6 +19,8 @@ FILES = {  # the broken mod's files
     P + "beta_kindz.json": {"kinds": {}},
     P + "servo_strain.json": b'{"moves": {,}}',
     P + "wardrobe.json": {"items": {"__merge_by_id": [{"name": "no id"}]}},
+    P + "hairstyles.json": {"styles": {"mp_bald": {"body": "female", "like": "bob"}, "mp_hime": {"name": "Hime", "body": "female", "like": "mullet"},
+                                       "mp_lost": {"name": "Lost", "body": "male", "like": "spiky", "model": "res://mp_none.glb"}}},
     P + "pilot_motion.json": {"clips": {"Walk": {"blend": "slow", "start": "step"}, "Wlak": {"blend": 1}, "Idle": {"speed": 90}}},
     "data/wardrobe.json": {"rolls": 5, "items": [{"id": "mp_coat", "name": "MP coat", "slot": "jacket", "tier": "C", "cuts": {"master_": "res://mp_none.glb"}},
                                      {"id": "mp_cap", "slot": "head", "tier": "C"}]},
@@ -34,6 +36,7 @@ FILES = {  # the broken mod's files
 WANT = [  # each: words one of the broken mod's lines must hold
     ("beta_kinds.json", "tank.hp ", "->"), ("beta_kinds.json", "tank.hpp", "isn't one"), ("beta_kinds.json", "tank.speed", "must be a number"),
     ("beta_kindz.json", "the game has no"), ("servo_strain.json", "not JSON (line 1:"), ("wardrobe.json", 'has no "id"'),
+    ("hairstyles.json", 'mp_bald needs a "name"'), ("hairstyles.json", 'mp_hime needs a "like", one of bob'), ("hairstyles.json", "mp_lost", "mp_none.glb isn't there"),
     ("pilot_motion.json", "Walk.blend must be a number"), ("pilot_motion.json", 'no clip is called "Wlak"'), ("pilot_motion.json", "Idle.speed 90.0 -> 4.0"),
     ("wardrobe.json", "mp_coat", 'cuts "master_"'), ("wardrobe.json", "mp_cap", 'needs a "name"'), ("wardrobe.json", '"rolls" must be an object'),
     ("tsf_stats/f4.json", "runn"), ("tsf_stats/f4.json", '"armour" must be an object'), ("tsf_stats/f44.json", "no machine is called f44"),

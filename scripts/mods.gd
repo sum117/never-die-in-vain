@@ -395,6 +395,7 @@ const LOCAL_ONLY := [
 	# is lobby / base only and reaches the others as item ids (look["cos"], never a path); a machine that lacks an id skips it
 	# (Cosmetics.item() = {}, so no hat / jacket / glasses, no error), and a held prop's offsets are this machine's own drawing.
 	"data/wardrobe.json",  # the wardrobe catalogue and commissary prices (Cosmetics; looks only, bought on the player's own account)
+	"data/hairstyles.json",  # the hairstyles mods add to the pilot creator (Set4Hair: a machine without one draws the game's it is like)
 	"data/prop_holds.json",  # the CLOTHING STUDIO's saved prop holds (Set4Hold: where a cigar or can sits in the hand)
 	"data/pilot_motion.json",  # how the base's pilots blend from clip to clip (Set4Motion: each machine draws its own)
 	"data/cosmetics.json",  # the old pixel-head catalogue (mothballed; Cosmetics.layers finds nothing of it)
@@ -1026,6 +1027,7 @@ func look_over() -> void:
 	_script("beta_big").ids()
 	_script("servo_strain").num_move("")
 	_script("cosmetics").items()
+	_script("set4_hair").ids(false)
 	_script("set4_motion").above("walk")
 	var n := 0
 	for id in problems:

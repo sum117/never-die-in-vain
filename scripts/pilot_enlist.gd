@@ -150,7 +150,7 @@ func open_creator(keep := false) -> void:
 		if String(L._look.get("set4_hair", "")) not in hs:
 			Set4Pilot.set_hair(L._look, 0)
 		var before := box.get_child_count()
-		_choice(box, "HAIR", Set4Pilot.hair_names(male), hs.find(String(L._look["set4_hair"])), func(i): Set4Pilot.set_hair(L._look, i); _keep_hair_colour())
+		_choice(box, "HAIR", Set4Pilot.hair_names(male), Set4Pilot.hair_index(L._look), func(i): Set4Pilot.set_hair(L._look, i); _keep_hair_colour())
 		hair_obs[0] = (box.get_child(box.get_child_count() - 1) as HBoxContainer).get_child(1)
 		_swatches(box, "HAIR COLOUR", HAIR_COLOURS, "hair")  # (the Developer 2026-11-06 #25: tinted on the model, Set4Pilot.hair_tint_of)
 		_choice(box, "SKIN", ["Tone 1", "Tone 2", "Tone 3", "Tone 4"], int(L._look.get("skin", 1)), func(i): L._look["skin"] = i)
@@ -216,7 +216,7 @@ func open_creator(keep := false) -> void:
 				ob.clear()
 				for n in Set4Pilot.hair_names(String(L._look.get("body", "female")) == "male"):
 					ob.add_item(String(n))
-				ob.selected = Set4Pilot.hairs(String(L._look.get("body", "female")) == "male").find(String(L._look["set4_hair"]))
+				ob.selected = Set4Pilot.hair_index(L._look)
 		if creator_keep:
 			Cosmetics.apply_to(L._look)
 		if Set4Pilot.on() and keep_head in ["doge", "frog"]:

@@ -10,14 +10,17 @@ var male := 0  # (0 / 1: the man's face sits a little higher)
 var model: Node3D
 var sk: Skeleton3D
 var head := -1
+var path := ""
 var rest: Quaternion
 var mat: ShaderMaterial
+var _hair: PackedScene  # a mod's hairstyle (Set4Hair), loaded on the worker for finish()
 var _lums := {}  # a hair texture's path -> its mean brightness (Set4Pilot._mean_lum reads the picture back: done on the worker)
 
 
 ## False: this model has no head to draw a face on (comms.gd keeps the still picture).
 func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 	male = index
+	path = scene.resource_path
 	model = scene.instantiate()
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():
@@ -41,6 +44,13 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 				_clear_lashes(mesh)
 	if mat == null:
 		return false
+	var part: Dictionary = Set4Pilot.HAIR.of(look)
+	if not part.is_empty():
+		_hair = load(part.model)
+		var src := _hair.instantiate()
+		for mesh in Set4Pilot.HAIR._hair(src):
+			_read_hair(mesh)
+		src.free()
 	if not look.is_empty():
 		var skin: Color = Chibi.SKIN_TONES[clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)].srgb_to_linear()
 		mat.set_shader_parameter("skin_gain", Vector3(skin.r, skin.g, skin.b) / Vector3(0.96, 0.55, 0.365))
@@ -50,13 +60,18 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 
 func finish(look: Dictionary) -> void:
 	mat.set_shader_parameter("sheet", Atlas.texture())
-	var tint := Set4Pilot.hair_tint_of(look) if not look.is_empty() else ""
-	if tint == "":
+	if look.is_empty():
 		return
 	Set4Pilot._hair_lum.merge(_lums)
 	var painter := Set4Pilot.new()
 	painter.model = model
-	painter.set_hair_tint(Color(tint))
+	painter._sk = sk
+	painter._path = path
+	var tint := Set4Pilot.hair_tint_of(look)
+	if tint != "":
+		painter.set_hair_tint(Color(tint))
+	Set4Pilot.HAIR.wear(painter, look)
+	_hair = null
 	painter.model = null
 	painter.free()
 

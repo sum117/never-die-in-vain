@@ -1,0 +1,14 @@
+{
+	"about": "HAIRSTYLES FROM MODS (scripts/set4_hair.gd, docs/MODDING.md 'Pilot hairstyles'), by id. Each comes after the game's own in the pilot creator's HAIR list. name: as the list shows it. body: female or male. model: a GLB with the hair alone, in meshes named \"hair..\", made over the bald head of the casual pilot (apose_web_rigged.glb, a man's male_casual_rigged.glb). like: the game's hairstyle whose head it goes on, and the one a player without the mod sees. color: the hair's own colour. ears: only for hair made over another head than the game's: that head's left and right ear points, as in assets/wardrobe/eyes/face_points.json. heads: how the hair goes on each kind of body, by the start of its model's file name: laid ear to ear (face_points.json), then sized and moved by this (found with rays, for the least scalp showing over all the game's hairstyles).",
+	"heads": {
+		"hsd_": {"scale": 0.97, "move": [0, -0.005, -0.004]},
+		"mhs_": {"scale": 0.97, "move": [0, -0.005, 0.01]},
+		"msf_": {"scale": 1.07, "move": [0, -0.005, 0.004]},
+		"msm_": {"scale": 1.04, "move": [0, 0, 0.016]},
+		"flightf_": {"scale": 1.12, "move": [0, 0, -0.01]},
+		"flightm_": {"scale": 1.04, "move": [0, 0, 0.016]},
+		"fu_": {"scale": 1.07, "move": [0, -0.005, 0]},
+		"mu_": {"scale": 1.1, "move": [0, -0.005, 0]}
+	},
+	"styles": {}
+}
