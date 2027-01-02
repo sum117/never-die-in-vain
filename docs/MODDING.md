@@ -881,7 +881,8 @@ game's hairstyles stay as they are. The mod needs the model and a patch file ([P
 - **Under a hat** a pilot has the game's hat hair, as with every hairstyle, unless yours brings a whole pilot for it (below).
 - **The portrait** in the creator, the wing list and the radio's box is a picture of the 3D pilot, as PILOT COMMS films them: the
   painted ones have only the game's hair. Its face is drawn on the hardsuit model's mesh named `Head...`. If a mod replaces those
-  models with ones that have no such mesh, the painted portrait of `like` stays, on the comms too.
+  models with ones that have no such mesh, or one without an ordinary material (`BaseMaterial3D`), the painted portrait of `like`
+  stays, on the comms too.
 - **Multiplayer:** the mod still joins an unmodded host. A player without it sees the hairstyle `like`, in the same colour.
 - A wrong value is named on the MODS page. An entry needs a usable `name`, `body` and `like`, and a `model` or `pilots` that is
   there; else it's left out. With a model that has no mesh named `hair..` the pilot wears the hairstyle `like`.
