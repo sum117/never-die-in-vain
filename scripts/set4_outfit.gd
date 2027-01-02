@@ -74,8 +74,9 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 			_leave_out(m, p._sk, PARTS.keys(), WAIST[Set4Pilot.FIT.body_of(look)])
 	var put := _put(p, ps)
 	var mask := Mods.picture(hardsuit(look).get("suit_mask", {}).get(Set4Pilot.FIT.body_of(look), ""))
-	if mask != null and p.trim != Color():
-		Set4Pilot._paint_suit(_surfaces(put), mask, p.trim, true)
+	p.slot_suit = [] if mask == null else [_surfaces(put), mask]
+	if mask != null and p.trim != null:
+		Set4Pilot._paint_suit(p.slot_suit[0], mask, p.trim, true)
 	return jacket_over(look, p._path.get_file())
 
 

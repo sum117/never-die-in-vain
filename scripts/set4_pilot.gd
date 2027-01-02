@@ -120,7 +120,8 @@ var _sit_k := 0.0
 var _model_at := Vector3.ZERO
 var _path := ""
 var tone := Color()  # the skin tone she was given last, for the skin of clothes put on after it (Color(): none)
-var trim := Color()  # the suit's colour likewise, for a mod's hardsuit
+var trim = null  # the suit's colour likewise, null for none given
+var slot_suit := []  # a mod's hardsuit put on: [its surfaces, its mask] (Set4Outfit), to be coloured with it
 ## A Mixamo dance over everything else (LobbyDance: G in the base), its name or "" none; dance_t its clock (s).
 var dance := ""
 var dance_t := 0.0
@@ -481,6 +482,8 @@ func _iris_mask() -> Texture2D:
 ## that set_skin never sees (PILOT COMMS) is drawn on as it was, not in the skin's shader.
 func set_suit(col: Color, own_look := false) -> void:
 	trim = col.clamp() if is_finite(col.r + col.g + col.b) else Color("#c8322e")  # (another player's can be any number, and it glows)
+	if not slot_suit.is_empty():
+		_paint_suit(slot_suit[0], slot_suit[1], trim, true)
 	var mask := _suit_mask()
 	if mask == null:
 		return

@@ -280,23 +280,29 @@ func _from_the_slot() -> void:
 			root.add_child(g)
 			g.setup(look)
 			_worn(g.s4, masked, what + "the field")
+			for col in [Color.GREEN, Color.BLACK]:
+				g.s4.set_suit(col)
+				_worn(g.s4, masked, what + "on the field, then in another colour", col)
+			g.setup(look.merged({"suit": "#000000"}, true))
+			_worn(g.s4, masked, what + "the field, in black", Color.BLACK)
 			g.free()
 			if t[2].is_empty():
 				var face = load("res://scripts/pilot_comms/face.gd").new()
 				_ok(face.prepare(0, look, load(DIR + ("hsd_ponytail.glb" if t[0] == "female" else "mhs_spiky.glb"))), what + "no face")
 				face.finish(look)
 				_worn(face, masked, what + "PILOT COMMS")
+				_ok(not face._lums.is_empty() and face._lums.keys().all(func(k): return S4._hair_lum.has(k)), what + "PILOT COMMS read the hair's brightness for nothing")
 				face.model.free()
 	cos._items.erase(item.id)
 
 
 ## Whether the suit from the slot is in the look's colour (or, without a mask, in no colour), and nothing else on her that's drawn, but for the
 ## head of the model in one piece (under a jacket), which the game's own mask lies on.
-func _worn(p, masked: bool, what: String) -> void:
+func _worn(p, masked: bool, what: String, col := Color("#2c6ac0")) -> void:
 	var worn: Array = p.model.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.has_meta("worn"))
 	var on := _tinted(p).filter(func(t): return t[0].visible and not t[0].name.begins_with("Mesh"))
 	_ok(not worn.is_empty(), what + ": not on")
-	_ok((not on.is_empty()) == masked and on.all(func(t): return t[0] in worn and t[1].get_shader_parameter("suit") == Color("#2c6ac0")), "%s: %s" % [what, on])
+	_ok((not on.is_empty()) == masked and on.all(func(t): return t[0] in worn and t[1].get_shader_parameter("suit") == col), "%s: %s" % [what, on])
 
 
 func _pilot(f: String):

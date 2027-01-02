@@ -995,8 +995,8 @@ the comms. It works as the clothes above do, and replaces the whole suit, so it 
   orange stripe). Nothing else of the game's suit stays.
 - **The SUIT colour** that the player picks goes where the picture in `suit_mask` is white. Paint the trim and the lights white and the rest
   black, in exactly the size of the suit's texture. They keep their shading and glow. The same picture is used under a jacket, so lay
-  both models out over one texture. A surface keeps its own colours if its texture has another size, or its material is see-through or
-  unlit or uses vertex colours.
+  both models out over one texture. A surface keeps its own colours if its texture has another size, or if its material is see-through
+  (cutouts are fine) or unlit, or has vertex colours, an occlusion texture or a moved or scaled texture.
 - Materials, a `skin` mesh, bones, draw calls, the picture and multiplayer are as above. A player without the mod sees the game's suit.
 - The pilot's own arms and body in the cockpit are another model and stay the game's, as do the suits of the mourners at a funeral.
 

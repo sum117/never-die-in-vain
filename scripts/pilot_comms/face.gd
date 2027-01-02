@@ -67,6 +67,7 @@ func finish(look: Dictionary) -> void:
 	mat.set_shader_parameter("sheet", Atlas.texture())
 	if look.is_empty():
 		return
+	Set4Pilot._hair_lum.merge(_lums)
 	var painter := Set4Pilot.new()
 	painter.model = model
 	painter._sk = sk
