@@ -73,7 +73,7 @@ static func stands(path: String) -> bool:
 	if not _opened.has(path):
 		var ps := load(path) as PackedScene
 		var n := ps.instantiate() if ps != null and ps.can_instantiate() else null
-		var sk := n.find_children("*", "Skeleton3D", true, false) if n is Node3D else []
+		var sk: Array = n.find_children("*", "Skeleton3D", true, false) if n is Node3D else []
 		_opened[path] = not sk.is_empty() and sk[0].find_bone("Head") >= 0
 		if n != null:
 			n.free()

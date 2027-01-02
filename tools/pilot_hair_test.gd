@@ -186,12 +186,12 @@ func _entries() -> void:
 
 
 ## Whole pilots: the game's own with a braid, under the names of those with medium hair. None for the slimmer hardsuit, a uniform with no
-## skeleton, and a picture of the irises beside the casual one.
+## skeleton, a flight suit that is a picture, and a picture of the irises beside the casual one.
 func _whole(guard: GDScript) -> void:
 	var at := "res://t_whole/"
 	var held := []
 	for f in [["master_medium.glb", DIR + "master_braid.glb"], ["hsd_medium.glb", DIR + "hsd_braid.glb"], ["master_cap.glb", DIR + "master_pixie.glb"],
-			["fu_medium.glb", "res://assets/wardrobe/hats/hat_boonie.glb"], ["masks/master_medium_iris.png", DIR + "masks/apose_web_rigged_iris.png"]]:
+			["fu_medium.glb", "res://assets/wardrobe/hats/hat_boonie.glb"], ["flightf_medium.glb", DIR + "masks/apose_web_rigged_iris.png"], ["masks/master_medium_iris.png", DIR + "masks/apose_web_rigged_iris.png"]]:
 		held.append(load(f[1]).duplicate())
 		held[-1].take_over_path(at + f[0])
 	var it := {"name": "W", "body": "female", "pilots": at, "like": "medium", "color": "#c89a5a"}
@@ -203,13 +203,13 @@ func _whole(guard: GDScript) -> void:
 	for id: String in H.ids(false):
 		var lk := {"body": "female", "refined": true}
 		H.choose(lk, id)
-		for outfit: String in ["casual", "hardsuit", "mediumsuit", "uniform"]:
+		for outfit: String in ["casual", "hardsuit", "mediumsuit", "uniform", "flight"]:
 			var game: String = DIR + S4.PREFIX.female[outfit] + "medium.glb"
 			var path: String = H.model(lk, game)
 			var whole: bool = id != "t_half" and outfit != "mediumsuit"
 			_ok(path == (at + game.get_file() if whole else game), "%s %s: %s" % [id, outfit, path])
 			var hangs := _on(lk, path) != null
-			whole = whole and outfit != "uniform"  # (there, but it can't be worn)
+			whole = whole and not outfit in ["uniform", "flight"]  # (there, but they can't be worn)
 			_ok(_p._path == (path if whole else game) and hangs == (not whole and H._styles[id].model != ""), "%s %s is built from %s" % [id, outfit, _p._path])
 			_ok((_p._sk.get_node_or_null("hair_roots") == null) == whole, "%s %s: the game's roots" % [id, outfit])
 			if whole:
