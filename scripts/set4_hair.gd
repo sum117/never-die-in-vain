@@ -83,7 +83,7 @@ static func _made(part: Dictionary) -> Array:
 	if not _meshes.has(part.id):
 		_meshes[part.id] = []
 		var ps := load(part.model) as PackedScene
-		if ps != null:
+		if _opens(part):
 			var src := ps.instantiate() as Node3D
 			for h in _hair(src):
 				_meshes[part.id].append([h.mesh, Set4Hat._in_model(h, src)])
@@ -162,8 +162,8 @@ static func _usable(id: String, it) -> bool:
 	var game := Set4Pilot.hairs(it.body == "male")
 	if not it.get("like") is String or not it.like in game:
 		return _note(id, it, "like", "needs a \"like\", one of %s: left out" % ", ".join(game))
-	if not _model(it.get("model")):
-		return _note(id, it, "model", "\"model\": %s isn't there, or has no mesh named \"hair..\": left out" % str(it.get("model")).left(120), str(it.get("model")))
+	if not it.get("model") is String or not ResourceLoader.exists(it.model, "PackedScene"):
+		return _note(id, it, "model", "\"model\": %s isn't there: left out" % str(it.get("model")).left(120), str(it.get("model")))
 	if not it.get("color") is String or not Color.html_is_valid(it.color):
 		if it.has("color"):
 			_note(id, it, "color", "\"color\" must be a colour like \"#3b2a22\": the colour of \"%s\" used" % it.like)
@@ -175,16 +175,21 @@ static func _usable(id: String, it) -> bool:
 	return true
 
 
-static func _model(path) -> bool:
-	if not path is String or not ResourceLoader.exists(path, "PackedScene"):
-		return false
-	var ps := load(path) as PackedScene
-	if ps == null or not ps.can_instantiate():
-		return false
-	var n := ps.instantiate()
+## Whether there's hair in a mod's model. It's opened to see, and its pictures with it: when it's first worn, and by look_over().
+static func _opens(part: Dictionary) -> bool:
+	var ps := load(part.model) as PackedScene
+	var n := ps.instantiate() if ps != null and ps.can_instantiate() else null
 	var found := n is Node3D and not _hair(n).is_empty()
-	n.free()
-	return found
+	if n != null:
+		n.free()
+	return found or _note(part.id, part, "model", "%s has no mesh named \"hair..\": \"%s\" worn" % [str(part.model).left(120), part.like], part.model)
+
+
+## Opens every model the mods bring, for the MODS page (Mods.look_over).
+static func look_over() -> void:
+	_load()
+	for id in _styles:
+		_opens(_styles[id])
 
 
 ## Two points, the left ear (+x) and the right, [] for anything else.

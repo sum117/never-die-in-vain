@@ -1026,8 +1026,8 @@ func look_over() -> void:
 	_script("beta_classes").ids()
 	_script("beta_big").ids()
 	_script("servo_strain").num_move("")
-	_script("cosmetics").items()
-	_script("set4_hair").ids(false)
+	_script("cosmetics").look_over()
+	_script("set4_hair").look_over()
 	_script("set4_motion").above("walk")
 	var n := 0
 	for id in problems:

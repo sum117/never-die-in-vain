@@ -45,6 +45,8 @@ const HAIR_FX := {"flame": 1, "starlight": 2}
 static var _cat := {}
 static var _items := {}
 static var _index := {}
+static var _opened := {}  # [an item, its model, the body] -> whether that one can be worn (opens)
+static var _last: PackedScene  # the last model opened, which is put on next: not read from the disk twice
 static var _cards: Array = []
 static var _overlay_tex: Texture2D
 static var _hair_tex: Texture2D
@@ -109,8 +111,8 @@ static func _usable(it) -> bool:
 		return _cuts(it)
 	if it.slot in Set4Pilot.OUTFIT.COVERS:
 		return _outfit(it)
-	if it.slot in ["head", "eyes"] and not _model(it.get("model"), it.slot):
-		return _note(it, "model", "\"model\": %s isn't there, or isn't a model: left out" % _short(it.get("model")), _short(it.get("model")))
+	if it.slot in ["head", "eyes"] and not _there(it.get("model")):
+		return _note(it, "model", "\"model\": %s isn't there: left out" % _short(it.get("model")), _short(it.get("model")))
 	if it.slot == "head" and Set4Hat.fit_of(it).is_empty():
 		return _note(it, "fit", "a new hat needs a \"fit\" with scale, up, fwd and pitch: left out")
 	return true
@@ -127,8 +129,8 @@ static func _cuts(it: Dictionary) -> bool:
 		var base := pre.any(func(x): return p.begins_with(x))
 		if not base and not Set4Pilot.PETS.keys().any(func(pet): return p.begins_with(pet)):
 			_note(it, "cuts", "cuts \"%s\" isn't a pilot model's (master_, msf_, m_, msm_): left out" % _short(k))
-		elif not _model(it.cuts[k], "jacket"):
-			_note(it, "cuts", "cuts \"%s\": %s isn't there, or has no mesh named \"jacket..\": left out" % [k, _short(it.cuts[k])], _short(it.cuts[k]))
+		elif not _there(it.cuts[k]):
+			_note(it, "cuts", "cuts \"%s\": %s isn't there: left out" % [k, _short(it.cuts[k])], _short(it.cuts[k]))
 		else:
 			out[p] = it.cuts[k]
 			worn = worn or base
@@ -172,32 +174,61 @@ static func _bodies(it: Dictionary, key: String) -> Dictionary:
 	for body: String in (it[key] if it.get(key) is Dictionary else {}):
 		if not Set4Pilot.PREFIX.has(body):
 			_note(it, key, "\"%s\" can hold \"female\" and \"male\", not \"%s\": left out" % [key, _short(body)])
-		elif not _model(it[key][body], "outfit"):
-			_note(it, key, "%s \"%s\": %s isn't there, or isn't a model: left out" % [key, body, _short(it[key][body])], _short(it[key][body]))
+		elif not _there(it[key][body]):
+			_note(it, key, "%s \"%s\": %s isn't there: left out" % [key, body, _short(it[key][body])], _short(it[key][body]))
 		else:
-			var src := (load(it[key][body]) as PackedScene).instantiate()
-			var why := Set4Pilot.OUTFIT.misfit(src, body)
-			src.free()
-			if why == "":
-				out[body] = it[key][body]
-			else:
-				_note(it, key, "%s \"%s\": %s %s: left out" % [key, body, _short(it[key][body]), why], _short(it[key][body]))
+			out[body] = it[key][body]
 	return out
 
 
-## Whether there's a model for a slot at a path; a jacket's has a mesh named "jacket..". Any but the game's own is opened to see (all of those: over a second).
-static func _model(path, slot: String) -> bool:
-	if not path is String or not ResourceLoader.exists(path, "PackedScene"):
-		return false
-	if path.ends_with(".glb") and MODELS.get(slot, []).any(func(own): return path.begins_with(own)) and not Mods.replaces(path):
-		return true
-	var ps := load(path) as PackedScene  # (a picture or a sound passes for one until it's loaded)
-	if ps == null or not ps.can_instantiate():
-		return false
-	var n := ps.instantiate()
-	var found := n is Node3D and (slot != "jacket" or not n.find_children("jacket*", "MeshInstance3D", true, false).is_empty())
-	n.free()
-	return found
+static func _there(path) -> bool:
+	return path is String and ResourceLoader.exists(path, "PackedScene")
+
+
+## Whether an item's model can be worn: a jacket's has a mesh named "jacket..", clothes have the bones of the body's pilots. A mod's is
+## opened to see, and its pictures with it: when it's first worn or bought, and by look_over(). (All of a mod's, opened as the catalogue
+## is read, held the game for seconds.)
+static func opens(it: Dictionary, path: String, body := "") -> bool:
+	if path.ends_with(".glb") and MODELS.get(it.slot, []).any(func(own): return path.begins_with(own)) and not Mods.replaces(path):
+		return ResourceLoader.exists(path)
+	var key := [it.get("id"), path, body]
+	if not _opened.has(key):
+		_last = load(path) as PackedScene  # (a picture or a sound passes for one until it's loaded)
+		var n := _last.instantiate() if _last != null and _last.can_instantiate() else null
+		var why := "isn't a model"
+		if n is Node3D:
+			why = Set4Pilot.OUTFIT.misfit(n, body) if it.slot in Set4Pilot.OUTFIT.COVERS else ""
+			if it.slot == "jacket" and n.find_children("jacket*", "MeshInstance3D", true, false).is_empty():
+				why = "has no mesh named \"jacket..\""
+		if n != null:
+			n.free()
+		_opened[key] = why == ""
+		if why != "":
+			_note(it, "cuts" if it.slot == "jacket" else "models" if it.slot in Set4Pilot.OUTFIT.COVERS else "model", "%s %s: not worn" % [_short(path), why], path)
+	return _opened[key]
+
+
+## An item's models, each with the body it's for ("" for any).
+static func _models(it: Dictionary) -> Array:
+	if it.slot == "jacket":
+		return it.cuts.values().map(func(path): return [path, ""])
+	var out := [[it.model, ""]] if it.slot in ["head", "eyes"] else []
+	for k in ["models", "under_jacket"] if it.slot == "hardsuit" else ["models"] if it.slot in Set4Pilot.OUTFIT.COVERS else []:
+		for body: String in it[k]:
+			out.append([it[k][body], body])
+	return out
+
+
+static func _wearable(it: Dictionary) -> bool:
+	var models := _models(it)
+	return models.is_empty() or models.any(func(m): return opens(it, m[0], m[1]))
+
+
+## Opens every model the mods bring, for the MODS page (Mods.look_over): what's wrong with one is said there before anybody wears it.
+static func look_over() -> void:
+	for it: Dictionary in items():
+		for m: Array in _models(it):
+			opens(it, m[0], m[1])
 
 
 static func _drop(it: Dictionary, key: String, why: String) -> void:
@@ -272,10 +303,11 @@ static func price(id: String) -> int:
 	return int(item(id).get("price", 0))
 
 
-## Bought (the COMMISSARY has checked the credits and takes them): the account's. False = owned already, or not for sale.
+## Bought (the COMMISSARY has checked the credits and takes them): the account's. False = owned already, not for sale, or nothing in it can be worn.
 static func buy(id: String) -> bool:
 	var pl = _p()
-	return pl != null and price(id) > 0 and not owned(id) and pl.grant_unlock("cos:" + id, "commissary")
+	var it := item(id)
+	return pl != null and price(id) > 0 and not owned(id) and _wearable(it) and pl.grant_unlock("cos:" + id, "commissary")
 
 
 ## The account's loadout (slot -> item id; a slot left out = nothing / the creator's own hair). An id no

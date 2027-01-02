@@ -18,8 +18,9 @@ const JACKET := "res://assets/wardrobe/jackets/jacket_varsity_f.glb"
 const MODELS := {"female": DIR + "fu_cap.glb", "male": DIR + "mu_cap.glb"}
 const UNDER := {"female": DIR + "fu_bob.glb", "male": DIR + "mu_crewcut.glb"}
 const GOOD := {"id": "good", "name": "Z", "slot": "outfit", "tier": "starter", "price": 5.0, "desc": "", "models": MODELS, "covers": ["torso", "arms"], "jackets": true}
+const PICTURE := DIR + "masks/apose_web_rigged_iris.png"
 const WRONG := [null, true, 0.0, 1.5, "", "x", "torso", "res://no_such.glb", HAT, [], ["x"], ["torso", 5.0], [null], {}, {"x": 1.0}, {"female": null}, {"female": 5.0},
-	{"female": "res://no_such.glb"}, {"female": "res://data/wardrobe.json"}, {"female": DIR + "masks/apose_web_rigged_iris.png"}, {"female": HAT}, {"her": MODELS.female}]
+	{"female": "res://no_such.glb"}, {"female": "res://data/wardrobe.json"}, {"female": PICTURE}, {"female": HAT}, {"her": MODELS.female}]
 var S4: GDScript
 var Cos: GDScript
 var O: GDScript
@@ -529,8 +530,12 @@ func _add(it: Dictionary, without := []) -> void:
 	Cos._items[it.id] = it
 
 
-## Every mistake in an item: what can't be used is left out, what can be is worn.
+## Every mistake in an item: what can't be used is left out, what can be is worn. A model is opened when it's first worn: one that can't be used
+## is never on, and the pilot keeps her own clothes.
 func _entries() -> void:
+	_ok(Cos._usable(GOOD.duplicate(true)) and Cos._opened.is_empty(), "a model is opened as the catalogue is read")
+	_on({"body": "female"}, DIR + "master_bob.glb")
+	var own := _body(_p)
 	var all := {}
 	for k: String in GOOD:
 		var e := GOOD.duplicate(true)
@@ -543,24 +548,27 @@ func _entries() -> void:
 	for what: String in all:
 		var it: Dictionary = all[what]
 		var usable: bool = not what.begins_with("without ") and not what.contains("models") and not what.contains("slot") or what in ["without price", "without desc", "without covers", "without jackets"]
+		var broken: bool = it.get("models") is Dictionary and it.models.get("female") in [HAT, PICTURE]
+		usable = usable or broken
 		if what.begins_with("id = ") or what.begins_with("name = ") or what.begins_with("tier = "):
 			usable = WRONG.any(func(v): return v is String and (v != "" or not what.begins_with("id")) and what.ends_with("= " + JSON.stringify(v)))
 		_ok(Cos._usable(it) == usable, "the item \"%s\" is %s" % [what, "left out" if usable else "used"])
 		if usable:
-			_ok(it.covers is Array and it.jackets is bool and it.models == MODELS, "\"%s\": %s" % [what, it])
+			_ok(it.covers is Array and it.jackets is bool and it.models == (MODELS if not broken else {"female": it.models.female}), "\"%s\": %s" % [what, it])
 			Cos._items[it.id] = it
 			_on({"body": "female", "cos": {"outfit": it.id}}, DIR + "master_bob.glb")
-			_ok(_outfit().size() == 2, "\"%s\" isn't on" % what)
+			_ok(_outfit().size() == (0 if broken else 2) and (not broken or _body(_p) == own), "\"%s\" %s" % [what, "changed the pilot" if broken else "isn't on"])
 			Cos._items.erase(it.id)
 	var mixed: Dictionary = GOOD.merged({"covers": ["arms", "torso", "arms"]}, true)
 	_ok(Cos._usable(mixed) and mixed.covers == GOOD.covers, "the covered parts in one order: %s" % [mixed.covers])
 	for v in WRONG + [UNDER]:  # (what a hardsuit has of its own, and what it hasn't)
 		for k in ["under_jacket", "jackets", "covers"]:
 			var suit: Dictionary = GOOD.merged({"id": "w_suit", "slot": "hardsuit", k: v}, true).duplicate(true)
-			_ok(Cos._usable(suit) and suit.covers == [] and suit.jackets is bool and suit.under_jacket == ((UNDER if k == "under_jacket" and v is Dictionary and v == UNDER else MODELS) if k != "jackets" or v is bool and v else {}), "a hardsuit's %s = %s: %s" % [k, v, suit])
+			var broken: bool = k == "under_jacket" and v is Dictionary and v.get("female") in [HAT, PICTURE]
+			_ok(Cos._usable(suit) and suit.covers == [] and suit.jackets is bool and suit.under_jacket == ((UNDER if k == "under_jacket" and v is Dictionary and v == UNDER else {"female": v.female, "male": MODELS.male} if broken else MODELS) if k != "jackets" or v is bool and v else {}), "a hardsuit's %s = %s: %s" % [k, v, suit])
 			Cos._items["w_suit"] = suit
 			_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "jacket_varsity"}}, DIR + "msf_bob.glb")
-			_ok(_outfit().size() == 2, "a hardsuit with %s = %s isn't on" % [k, v])
+			_ok(_outfit().size() == (0 if broken else 2), "a hardsuit with %s = %s %s on" % [k, v, "is" if broken else "isn't"])
 		for slot in ["outfit", "bottom"]:  # (and on clothes, which have no such field)
 			var it: Dictionary = GOOD.merged({"slot": slot, "under_jacket": v}, true).duplicate(true)
 			_ok(Cos._usable(it) and not S4.FIT.how_worn(it).contains("jacket"), "the %s with under_jacket = %s in the shop: %s" % [slot, v, S4.FIT.how_worn(it)])
@@ -571,6 +579,6 @@ func _entries() -> void:
 			suit.under_jacket[body] = UNDER[body]
 		suit.erase("jackets")
 		_ok(Cos._usable(suit) and suit.under_jacket.keys() == t[1] and suit.jackets == (t[1] != []), "under_jacket for %s with a model for her: %s" % [t[0], suit])
-	for it in [GOOD.merged({"models": {"female": MODELS.female, "male": HAT}}, true), GOOD.merged({"models": {"female": MODELS.female, "x": HAT}}, true)]:
+	for it in [GOOD.merged({"models": {"female": MODELS.female, "male": "res://no_such.glb"}}, true), GOOD.merged({"models": {"female": MODELS.female, "x": HAT}}, true)]:
 		it = it.duplicate(true)
 		_ok(Cos._usable(it) and it.models == {"female": MODELS.female}, "one good model of two: %s" % it.models)

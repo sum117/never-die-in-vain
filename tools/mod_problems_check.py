@@ -14,15 +14,19 @@ BAD, GOOD = "ndiv_mp_bad", "ndiv_mp_good"
 EXAMPLES = ["example_equipment", "example_patch", "example_research", "example_beta_class", "example_big_beta"]
 GUN = json.load(open(os.path.join(ROOT, "mods_example/example_equipment/data/equipment/guns/t87_carbine.json"), encoding="utf8"))
 P = "patches/%s/data/" % BAD
+HAT = "res://assets/wardrobe/hats/hat_boonie.glb"  # (a model that isn't hair, a jacket or clothes)
 FILES = {  # the broken mod's files
     P + "beta_kinds.json": {"kinds": {"tank": {"hp": 1e9, "hpp": 5, "speed": "fast"}}},
     P + "beta_kindz.json": {"kinds": {}},
     P + "servo_strain.json": b'{"moves": {,}}',
     P + "wardrobe.json": {"items": {"__merge_by_id": [{"name": "no id"}]}},
     P + "hairstyles.json": {"styles": {"mp_bald": {"body": "female", "like": "bob"}, "mp_hime": {"name": "Hime", "body": "female", "like": "mullet"},
-                                       "mp_lost": {"name": "Lost", "body": "male", "like": "spiky", "model": "res://mp_none.glb"}}},
+                                       "mp_lost": {"name": "Lost", "body": "male", "like": "spiky", "model": "res://mp_none.glb"},
+                                       "mp_hat": {"name": "Hat", "body": "female", "like": "bob", "model": HAT}}},
     P + "pilot_motion.json": {"clips": {"Walk": {"blend": "slow", "start": "step"}, "Wlak": {"blend": 1}, "Idle": {"speed": 90}}},
     "data/wardrobe.json": {"rolls": 5, "items": [{"id": "mp_coat", "name": "MP coat", "slot": "jacket", "tier": "C", "cuts": {"master_": "res://mp_none.glb"}},
+                                     {"id": "mp_vest", "name": "MP vest", "slot": "jacket", "tier": "C", "cuts": {"master_": HAT}},
+                                     {"id": "mp_dress", "name": "MP dress", "slot": "outfit", "tier": "C", "models": {"female": HAT}},
                                      {"id": "mp_cap", "slot": "head", "tier": "C"},
                                      {"id": "mp_suit", "name": "MP suit", "slot": "outfit", "tier": "C", "models": {"female": "res://mp_none.glb"}},
                                      {"id": "mp_armour", "name": "MP armour", "slot": "hardsuit", "tier": "C", "covers": ["legs"],
@@ -39,7 +43,8 @@ FILES = {  # the broken mod's files
 WANT = [  # each: words one of the broken mod's lines must hold
     ("beta_kinds.json", "tank.hp ", "->"), ("beta_kinds.json", "tank.hpp", "isn't one"), ("beta_kinds.json", "tank.speed", "must be a number"),
     ("beta_kindz.json", "the game has no"), ("servo_strain.json", "not JSON (line 1:"), ("wardrobe.json", 'has no "id"'),
-    ("hairstyles.json", 'mp_bald needs a "name"'), ("hairstyles.json", 'mp_hime needs a "like", one of bob'), ("hairstyles.json", "mp_lost", "mp_none.glb isn't there"),
+    ("hairstyles.json", 'mp_bald needs a "name"'), ("hairstyles.json", 'mp_hime needs a "like", one of bob'), ("hairstyles.json", "mp_lost", "mp_none.glb isn't there"), ("hairstyles.json", "mp_hat", 'has no mesh named "hair..'),
+    ("wardrobe.json", "mp_vest", 'has no mesh named "jacket..'), ("wardrobe.json", "mp_dress", "hat_boonie.glb has a mesh with"),
     ("pilot_motion.json", "Walk.blend must be a number"), ("pilot_motion.json", 'no clip is called "Wlak"'), ("pilot_motion.json", "Idle.speed 90.0 -> 4.0"),
     ("wardrobe.json", "mp_coat", 'cuts "master_"'), ("wardrobe.json", "mp_cap", 'needs a "name"'), ("wardrobe.json", "mp_suit", 'models "female"', "mp_none.glb isn't there"), ("wardrobe.json", '"rolls" must be an object'),
     ("wardrobe.json", "mp_armour", "covers", "isn't for a hardsuit"), ("wardrobe.json", "mp_armour", 'under_jacket "female"', "mp_none.glb isn't there"), ("wardrobe.json", "mp_armour", 'under_jacket "male"', "needs a model"),

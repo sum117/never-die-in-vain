@@ -37,9 +37,9 @@ static func wear(p: Set4Pilot, look: Dictionary) -> bool:
 		var item := Set4Pilot.FIT.worn(look, slot)
 		if slot == "hardsuit" or item.is_empty() or item.covers.any(func(part): return part in full) or slot == "legwear" and not legs:
 			continue
-		var ps := load(item.models[body]) as PackedScene
-		if ps == null:
+		if not Cosmetics.opens(item, item.models[body], body):
 			continue
+		var ps := load(item.models[body]) as PackedScene
 		if slot == "legwear":
 			for m: MeshInstance3D in skin:
 				_leave_out(m, p._sk, item.covers, WAIST[body])
@@ -62,9 +62,9 @@ static func wear(p: Set4Pilot, look: Dictionary) -> bool:
 ## jacket) is cut off at the collar.
 static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 	var path := suit(look, p._path)
-	var ps := load(path) as PackedScene if path != "" else null
-	if ps == null:
+	if path == "" or not Cosmetics.opens(Set4Pilot.FIT.worn(look, "hardsuit"), path, Set4Pilot.FIT.body_of(look)):
 		return true
+	var ps := load(path) as PackedScene
 	var body := p.model.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.skin != null and not m.name.begins_with("hair"))
 	var own := body.filter(func(m): return m.name.begins_with("suit"))
 	for m: MeshInstance3D in own:

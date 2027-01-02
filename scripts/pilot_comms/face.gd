@@ -47,14 +47,15 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 	if mat == null:
 		return false
 	if suit != "":
-		_suit = load(suit)
+		_suit = load(suit) as PackedScene
 	var part: Dictionary = Set4Pilot.HAIR.of(look)
 	if not part.is_empty():
-		_hair = load(part.model)
-		var src := _hair.instantiate()
-		for mesh in Set4Pilot.HAIR._hair(src):
+		_hair = load(part.model) as PackedScene
+		var src := _hair.instantiate() if _hair != null else null
+		for mesh in Set4Pilot.HAIR._hair(src) if src is Node3D else []:
 			_read_hair(mesh)
-		src.free()
+		if src != null:
+			src.free()
 	if not look.is_empty():
 		var skin: Color = Chibi.SKIN_TONES[clampi(int(look.get("skin", 1)), 0, Chibi.SKIN_TONES.size() - 1)].srgb_to_linear()
 		mat.set_shader_parameter("skin_gain", Vector3(skin.r, skin.g, skin.b) / Vector3(0.96, 0.55, 0.365))

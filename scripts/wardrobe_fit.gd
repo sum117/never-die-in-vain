@@ -265,17 +265,18 @@ static func _shapes(dst: ArrayMesh, src: Mesh, i: int, was: PackedVector3Array, 
 	return out
 
 
-## A jacket's cut for a pilot model's file: the longest its name begins with, else the men's for the dog and the frog; "" for none, or if
-## its file isn't there.
+## A jacket's cut for a pilot model's file: the longest its name begins with, else the men's for the dog and the frog; "" for none that
+## can be worn.
 static func cut_for(item: Dictionary, file: String) -> String:
 	var cuts: Dictionary = item.get("cuts", {})
 	var cut := ""
 	for prefix: String in cuts:
-		if file.begins_with(prefix) and prefix.length() > cut.length():
+		if file.begins_with(prefix) and prefix.length() > cut.length() and Cosmetics.opens(item, cuts[prefix]):
 			cut = prefix
-	if cut == "" and file in [DOG, FROG]:
-		cut = "msm_" if cuts.has("msm_") else "m_"
-	return cut if ResourceLoader.exists(str(cuts.get(cut, ""))) else ""
+	for prefix in ["msm_", "m_"] if file in [DOG, FROG] else []:
+		if cut == "" and cuts.has(prefix) and Cosmetics.opens(item, cuts[prefix]):
+			cut = prefix
+	return cut
 
 
 static func dress(p: Set4Pilot, look: Dictionary) -> void:

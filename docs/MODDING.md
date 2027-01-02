@@ -257,8 +257,10 @@ always reshaped to them.
 An outfit, a top, a bottom, legwear or shoes take the place of the casual clothes, a hardsuit that of the game's hardsuit:
 [Pilot outfits](#pilot-outfits).
 
-A mistake never closes the WARDROBE: an item with no `name`, `slot` or `tier`, or with no model the game can show, is left out,
-and so is a field of the wrong kind. Each is named under your mod on the MODS page, and in the log (`WARDROBE: ...`).
+A mistake never closes the WARDROBE: an item with no `name`, `slot` or `tier`, or whose model isn't there, is left out, and so is
+a field of the wrong kind. The game opens a model when a pilot first wears it, so a big mod doesn't hold it up. One it can't use (a
+jacket with no mesh named `jacket..`) is listed but never worn, and can't be bought. Each mistake is named under your mod on the
+MODS page, which opens all your models, and in the log (`WARDROBE: ...`).
 
 - **Only files that exist:** a patch for a file neither the game nor a loaded mod has is skipped; a new file goes in
   whole, at its own path. Only `.json` files under `data/`.
@@ -876,7 +878,8 @@ hairstyles stay as they are. The mod needs the model and a patch file ([Patch fi
   hair that relies on tiling turns flat or patchy.
 - **Under a hat** a pilot has the game's hat hair, as with every hairstyle.
 - **Multiplayer:** the mod still joins an unmodded host. A player without it sees the hairstyle `like`, in the same colour.
-- A wrong value is named on the MODS page. An entry without a usable `name`, `body`, `model` or `like` is left out.
+- A wrong value is named on the MODS page. An entry without a usable `name`, `body` or `like`, or whose `model` isn't there, is left
+  out. With a model that has no mesh named `hair..` the pilot wears the hairstyle `like`.
 - **Tests:** `tools/pilot_hair_test.gd`, on every hairstyle and outfit of the game.
 
 ## Pilot outfits
@@ -932,7 +935,8 @@ In a `bottom` or `shoes`, keep cloth and leather out of the `skin` mesh: legwear
 - A picture for the shop: `assets/wardrobe/thumbs/<id>.png`.
 - **Multiplayer:** the mod still joins an unmodded host. A player without it sees the casual clothes.
 - The dog, the frog, the named cast and a player's own character (Custom pilots) don't wear any of it.
-- A wrong value is named on the MODS page. An item with no model the game can use is left out.
+- A wrong value is named on the MODS page. An item whose models aren't there is left out. With one the game can't use, the pilot keeps
+  the game's own clothes.
 - **Tests:** `tools/pilot_outfit_test.gd`, on every casual model of the game.
 
 ### Hardsuits

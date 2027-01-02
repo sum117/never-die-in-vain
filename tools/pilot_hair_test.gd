@@ -15,6 +15,7 @@ const DIR := "res://assets/pilots/set4/"
 const CASUAL := {"female": "master_", "male": "m_"}
 const GOOD := {"name": "Z", "body": "female", "model": DIR + "master_braid.glb", "like": "medium", "color": "#c89a5a",
 	"ears": [[0.14, 1.59, -0.06], [-0.14, 1.59, -0.06]]}
+const BROKEN := ["res://assets/wardrobe/hats/hat_boonie.glb", DIR + "masks/apose_web_rigged_iris.png"]  # (there, with no hair in it)
 const WRONG := [null, true, 0.0, 1.5, "", " ", "x", "male", "res://no_such.glb", "res://data/wardrobe.json", DIR + "masks/apose_web_rigged_iris.png",
 	"res://assets/wardrobe/hats/hat_boonie.glb", [], ["x"], {}, {"scale": 1.0}, [null, null], [[0.1, 1.0], [-0.1, 1.0]], [[0.1, 1.0, "x"], [-0.1, 1.0, 0.0]],
 	[[-0.1, 1.0, 0.0], [0.1, 1.0, 0.0]], [[1e-40, 1.0, 0.0], [-1e-40, 1.0, 0.0]], [[1e40, 1.0, 0.0], [-0.1, 1.0, 0.0]], [[0.0, 1.0, 0.0], [0.0, 1.0, 0.0]], [[0.1, 1.0, 0.0]], [[0.1, 1.0, 0.0], 5.0]]
@@ -156,7 +157,8 @@ func _with(k: String, v) -> Dictionary:
 	return e
 
 
-## Every mistake in an entry: what can't be used is left out, what can is listed and worn.
+## Every mistake in an entry: what can't be used is left out, what can is listed and worn. A model is opened when it's first worn: without
+## hair in it, the pilot has the hairstyle it's "like".
 func _entries() -> void:
 	for d in [null, 5.0, [], "x", {}, {"styles": []}, {"styles": null}]:
 		H._read(d)
@@ -171,12 +173,13 @@ func _entries() -> void:
 	H._read({"styles": all})
 	var right := ["good", "a comment", "without color", "without ears", "body = \"male\"", "name = \"x\"", "name = \"male\"", "like = \"medium\""]
 	for id: String in all:
-		var usable: bool = id in right or id.begins_with("color = ") or id.begins_with("ears = ") or (id.begins_with("name = \"") and id.length() > 10)
+		var usable: bool = id in right or id.begins_with("color = ") or id.begins_with("ears = ") or (id.begins_with("name = \"") and id.length() > 10) or BROKEN.any(func(f): return id == "model = \"%s\"" % f)
 		_ok((id in H.ids(false) + H.ids(true)) == usable, "the entry \"%s\" is %s" % [id, "left out" if usable else "used"])
+	_ok(H._meshes.is_empty(), "a model is opened as the file is read")
 	for id: String in H.ids(false):
 		var lk := {"body": "female"}
 		H.choose(lk, id)
-		_ok(lk.set4_hair == "medium" and Color.html_is_valid(lk.hair) and _on(lk, S4.path_for(lk, "casual")) != null, "\"%s\" worn" % id)
+		_ok(lk.set4_hair == "medium" and Color.html_is_valid(lk.hair) and (_on(lk, S4.path_for(lk, "casual")) != null) != (H._styles[id].model in BROKEN), "\"%s\" worn" % id)
 
 
 ## The "heads": the game's own for every kind of body but the casual one, and a wrong one not used.
