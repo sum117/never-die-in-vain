@@ -80,13 +80,23 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 			for s in m.mesh.get_surface_count():
 				on.append([m, s])
 		Set4Pilot._paint_suit(on, mask, p.trim, true)
-	return Set4Pilot.FIT.cut_for(Set4Pilot.FIT.jacket(look), p._path.get_file()) == "" or under_jacket(hardsuit(look), Set4Pilot.FIT.body_of(look)) != ""
+	return jacket_over(look, p._path.get_file())
 
 
 ## The mod's hardsuit a look wears, {} for none; one whose model can't be worn is none, and the pilot has the game's.
 static func hardsuit(look: Dictionary) -> Dictionary:
 	var item := Set4Pilot.FIT.worn(look, "hardsuit")
 	return item if not item.is_empty() and Cosmetics.opens(item, "models", Set4Pilot.FIT.body_of(look)) else {}
+
+
+## Whether the look has a jacket that goes over its hardsuit on this model's file. What isn't worn isn't opened: no jacket for a suit that
+## takes none, and no suit for under a jacket without a cut for the model.
+static func jacket_over(look: Dictionary, file: String) -> bool:
+	var item := hardsuit(look)
+	var body := Set4Pilot.FIT.body_of(look)
+	if not item.is_empty() and not takes_jacket(item, body):
+		return false
+	return Set4Pilot.FIT.cut_for(Set4Pilot.FIT.jacket(look), file) != "" and (item.is_empty() or under_jacket(item, body) != "")
 
 
 ## Whether a jacket goes over an item, as it says; a hardsuit that doesn't say takes one where it has a model for under it.
