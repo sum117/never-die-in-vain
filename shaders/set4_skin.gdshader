@@ -19,7 +19,7 @@ uniform sampler2D iris_mask : hint_default_black, filter_nearest, repeat_disable
 uniform bool has_iris = false;
 uniform vec3 sheet_iris : source_color = vec3(0.86, 0.52, 0.14);
 uniform vec3 eyes : source_color = vec3(0.86, 0.52, 0.14);
-// The suit's trim (a mask the size of the texture, masks/<model>_suit.png) takes the chosen suit colour, as bright as it was drawn.
+// The suit's trim (a mask the size of the texture, masks/<model>_suit.png) takes the chosen suit colour, shaded as it was drawn.
 uniform sampler2D suit_mask : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform bool has_suit = false;
 uniform vec3 suit : source_color = vec3(1.0);
@@ -43,7 +43,8 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, eyes * lum, texture(iris_mask, UV).r);
 	}
 	if (has_suit) {
-		ALBEDO = mix(ALBEDO, suit * max(c.r, max(c.g, c.b)), min(texture(suit_mask, UV).r * 2.0, 1.0));  // (x2: as set4_suit.gdshader)
+		vec4 k = texture(suit_mask, UV);
+		ALBEDO = mix(ALBEDO, suit * max(c.r, max(c.g, c.b)), min(k.r * k.a * 2.0, 1.0));  // (x2: as set4_suit.gdshader)
 	}
 	if (has_normal) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;

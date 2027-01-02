@@ -78,6 +78,54 @@ func _run() -> void:
 	off.set_suit(Color.GREEN)
 	_ok(_tinted(off).is_empty(), "a mask of another size is used")
 	off.free()
+	# the suit's own mesh: what doesn't fit is left alone, and the body never stands in for it
+	_mask("hsd_pixie", Vector2i(4, 4))
+	var p = _pilot("hsd_pixie.glb")
+	p.set_skin(Color("#8a5a3c"))
+	var had := _mats(p)
+	p.set_suit(Color.GREEN)
+	_ok(_mats(p) == had, "a mask of another size changes the suit's material")
+	_mask("hsd_pixie", _body_tex("hsd_pixie.glb").get_size())
+	_suit_with(p, func(m): m.albedo_texture = null)
+	p.set_suit(Color.GREEN)
+	_ok(_tinted(p).is_empty(), "a suit without a texture: the body is tinted")
+	# every kind of material a mod's suit can have: drawn the same, or left as it is
+	_mask("hsd_pixie", Vector2i(128, 64))
+	for k in [["nearest", "filter_nearest\n", func(m): m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST],
+			["linear", "filter_linear_mipmap\n", func(m): m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS],
+			["repeat", "repeat_enable\n", func(m): m.texture_repeat = true], ["one side", "cull_back\n", func(m): m.cull_mode = BaseMaterial3D.CULL_BACK],
+			["both sides", "cull_disabled\n", func(m): m.cull_mode = BaseMaterial3D.CULL_DISABLED],
+			["cutouts", "define CUTOUT\n", func(m): m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR],
+			["see-through", "", func(m): m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA], ["vertex colours", "", func(m): m.vertex_color_use_as_albedo = true],
+			["texture moved", "", func(m): m.uv1_scale = Vector3(2, 2, 1)], ["another channel", "", func(m): m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED]]:
+		_suit_with(p, k[2])
+		had = _mats(p)
+		p.set_suit(Color.GREEN)
+		if k[1] == "":
+			_ok(_mats(p) == had, k[0] + ": a suit this shader can't draw is changed")
+		else:
+			_ok(_tinted(p).size() == 1 and String(k[1]) in (_tinted(p)[0][1] as ShaderMaterial).shader.code.get_slice("shader_type", 0).get_slice("//", 0), k[0] + ": lost")
+	_suit_with(p, func(m):
+		m.normal_scale = 0.3
+		m.alpha_scissor_threshold = 0.7
+		m.albedo_color = Color.GRAY)
+	p.set_suit(Color.GREEN)
+	var had_sm: ShaderMaterial = _tinted(p)[0][1]
+	_ok(is_equal_approx(had_sm.get_shader_parameter("normal_scale"), 0.3) and is_equal_approx(had_sm.get_shader_parameter("cutoff"), 0.7)
+		and had_sm.get_shader_parameter("albedo") == Color.GRAY, "the normal's strength, the cutout's edge or the colour is lost")
+	# a surface named for the eyes takes their colour, whichever is set first
+	for first in ["set_suit", "set_eyes"]:
+		_suit_with(p, func(m): m.resource_name = "iris_blue", true)
+		p.call(first, Color.BLUE)
+		p.call("set_eyes" if first == "set_suit" else "set_suit", Color.BLUE)
+		_ok(_tinted(p).is_empty() and _mats(p).any(func(m): return m is BaseMaterial3D and m.albedo_color == Color.BLUE), "an iris on the suit, %s first" % first)
+	p.free()
+	# the PILOT COMMS picture
+	var face = load("res://scripts/pilot_comms/face.gd").new()
+	_ok(face.prepare(0, {"body": "female", "suit": "#2c6ac0"}, load(DIR + "hsd_ponytail.glb")), "PILOT COMMS has no face")
+	face.finish({"body": "female", "suit": "#2c6ac0"})
+	_ok(_tinted(face).size() == 1 and _tinted(face)[0][1].get_shader_parameter("suit") == Color("#2c6ac0"), "PILOT COMMS: not in the suit's colour")
+	face.model.free()
 	# a mod's zip with a plain .png in it
 	var zip := "user://set4_suit_test.zip"
 	var size := _body_tex("msm_spiky.glb").get_size()
@@ -125,6 +173,17 @@ func _pilot(f: String):
 	root.add_child(p)
 	p.build(DIR + f)
 	return p
+
+
+## The suit mesh of this pilot in its own material with something changed (named: on the mesh itself, where _eye_part looks).
+func _suit_with(p, change: Callable, named := false) -> void:
+	var mi: MeshInstance3D = p.model.find_children("suit*", "MeshInstance3D", true, false)[0]
+	var m := mi.mesh.surface_get_material(0).duplicate()
+	change.call(m)
+	mi.set_surface_override_material(0, null if named else m)
+	if named:
+		mi.mesh = mi.mesh.duplicate()
+		mi.mesh.surface_set_material(0, m)
 
 
 func _rigged(f: String) -> bool:

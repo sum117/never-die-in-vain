@@ -12,6 +12,7 @@ var sk: Skeleton3D
 var head := -1
 var rest: Quaternion
 var mat: ShaderMaterial
+var _path := ""
 var _lums := {}  # a hair texture's path -> its mean brightness (Set4Pilot._mean_lum reads the picture back: done on the worker)
 
 
@@ -19,6 +20,7 @@ var _lums := {}  # a hair texture's path -> its mean brightness (Set4Pilot._mean
 func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 	male = index
 	model = scene.instantiate()
+	_path = scene.resource_path
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():
 		return false
@@ -51,12 +53,16 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 func finish(look: Dictionary) -> void:
 	mat.set_shader_parameter("sheet", Atlas.texture())
 	var tint := Set4Pilot.hair_tint_of(look) if not look.is_empty() else ""
-	if tint == "":
+	if tint == "" and not look.has("suit"):
 		return
-	Set4Pilot._hair_lum.merge(_lums)
 	var painter := Set4Pilot.new()
 	painter.model = model
-	painter.set_hair_tint(Color(tint))
+	painter._path = _path
+	if tint != "":
+		Set4Pilot._hair_lum.merge(_lums)
+		painter.set_hair_tint(Color(tint))
+	if look.has("suit"):
+		painter.set_suit(Chibi._col(look["suit"], Color("#c8322e")))
 	painter.model = null
 	painter.free()
 
