@@ -82,9 +82,11 @@ static func hardsuit(look: Dictionary) -> Dictionary:
 	return item if not item.is_empty() and Cosmetics.opens(item, "models", Set4Pilot.FIT.body_of(look)) else {}
 
 
-## Whether the look has a jacket that goes over its hardsuit on this model's file. What isn't worn isn't opened: no jacket for a suit that
-## takes none, and no suit for under a jacket without a cut for the model.
+## Whether the look has a jacket that goes over its hardsuit on this model's file. What isn't worn isn't opened: no suit for a look without a
+## jacket, no jacket for a suit that takes none, and no suit for under a jacket without a cut for the model.
 static func jacket_over(look: Dictionary, file: String) -> bool:
+	if Set4Pilot.FIT.jacket(look).is_empty():
+		return false
 	var item := hardsuit(look)
 	var body := Set4Pilot.FIT.body_of(look)
 	if not item.is_empty() and not takes_jacket(item, body):
