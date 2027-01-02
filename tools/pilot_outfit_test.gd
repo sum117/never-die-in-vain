@@ -565,10 +565,10 @@ func _entries() -> void:
 		for k in ["under_jacket", "jackets", "covers"]:
 			var suit: Dictionary = GOOD.merged({"id": "w_suit", "slot": "hardsuit", k: v}, true).duplicate(true)
 			var broken: bool = k == "under_jacket" and v is Dictionary and v.get("female") in [HAT, PICTURE]
-			_ok(Cos._usable(suit) and suit.covers == [] and suit.jackets is bool and suit.under_jacket == ((UNDER if k == "under_jacket" and v is Dictionary and v == UNDER else {"female": v.female, "male": MODELS.male} if broken else MODELS) if k != "jackets" or v is bool and v else {}), "a hardsuit's %s = %s: %s" % [k, v, suit])
+			_ok(Cos._usable(suit) and suit.covers == [] and suit.under_jacket == (v if k == "under_jacket" and (broken or v is Dictionary and v == UNDER) else {}) and suit.has("jackets") == (k != "jackets" or v is bool), "a hardsuit's %s = %s: %s" % [k, v, suit])
 			Cos._items["w_suit"] = suit
 			_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "jacket_varsity"}}, DIR + "msf_bob.glb")
-			_ok(_outfit().size() == (0 if broken else 2), "a hardsuit with %s = %s %s on" % [k, v, "is" if broken else "isn't"])
+			_ok(_outfit().size() == 2, "a hardsuit with %s = %s isn't on" % [k, v])
 		for slot in ["outfit", "bottom"]:  # (and on clothes, which have no such field)
 			var it: Dictionary = GOOD.merged({"slot": slot, "under_jacket": v}, true).duplicate(true)
 			_ok(Cos._usable(it) and not S4.FIT.how_worn(it).contains("jacket"), "the %s with under_jacket = %s in the shop: %s" % [slot, v, S4.FIT.how_worn(it)])
@@ -578,7 +578,24 @@ func _entries() -> void:
 		for body in t[0]:
 			suit.under_jacket[body] = UNDER[body]
 		suit.erase("jackets")
-		_ok(Cos._usable(suit) and suit.under_jacket.keys() == t[1] and suit.jackets == (t[1] != []), "under_jacket for %s with a model for her: %s" % [t[0], suit])
+		_ok(Cos._usable(suit) and suit.under_jacket.keys() == t[1] and O.takes_jacket(suit, "female") == (t[1] != []), "under_jacket for %s with a model for her: %s" % [t[0], suit])
+	# a hardsuit that can't be worn is as none, and one for under a jacket as one that isn't there: which of the game's models, whether the jacket is on,
+	# and whether it's for sale
+	for t in [[{"models": {"female": HAT}}, "msf_", true, false], [{"models": {"female": HAT}, "under_jacket": {"female": UNDER.female}}, "msf_", true, false],
+			[{"models": MODELS, "under_jacket": {"female": HAT}}, "hsd_", false, true], [{"models": MODELS, "under_jacket": {"female": HAT}, "jackets": true}, "msf_", true, true],
+			[{"models": MODELS, "under_jacket": {"female": HAT}, "jackets": false}, "hsd_", false, true], [{"models": {"female": HAT, "male": MODELS.male}}, "msf_", true, true]]:
+		var suit: Dictionary = GOOD.merged({"id": "w_suit", "slot": "hardsuit"}, true).merged(t[0], true).duplicate(true)
+		if not t[0].has("jackets"):
+			suit.erase("jackets")
+		_ok(Cos._usable(suit), "%s left out" % suit)
+		Cos._items["w_suit"] = suit
+		var look := {"body": "female", "set4_hair": "bob", "cos": {"hardsuit": "w_suit", "jacket": "jacket_varsity"}}
+		_on(look, S4.path_for(look, "hardsuit"))
+		_ok(_p._path == DIR + t[1] + "bob.glb" and (_p._sk.get_node_or_null("jacket_mesh") != null) == t[2], "%s: %s, a jacket: %s" % [suit, _p._path, not t[2]])
+		_ok(_outfit().size() == (0 if suit.models.female == HAT else 2), "%s: %s" % [suit, _outfit()])
+		_ok(Cos._wearable(suit) == t[3], "%s is for sale: %s" % [suit, not t[3]])
+		Cos._opened.clear()
+	Cos._items.erase("w_suit")
 	for it in [GOOD.merged({"models": {"female": MODELS.female, "male": "res://no_such.glb"}}, true), GOOD.merged({"models": {"female": MODELS.female, "x": HAT}}, true)]:
 		it = it.duplicate(true)
 		_ok(Cos._usable(it) and it.models == {"female": MODELS.female}, "one good model of two: %s" % it.models)

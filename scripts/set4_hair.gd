@@ -78,16 +78,17 @@ static func wear(p: Set4Pilot, look: Dictionary) -> void:
 		p.set_hair_tint(col, att)
 
 
-## A hairstyle's meshes, each [mesh, where it is in the file]; kept once worn (a base full of it reads it once).
+## A hairstyle's meshes, each [mesh, where it is in the file]; kept once worn (a base full of it reads it once). The model is opened for it,
+## and its pictures with it. [] with no hair in it, said once.
 static func _made(part: Dictionary) -> Array:
 	if not _meshes.has(part.id):
-		_meshes[part.id] = []
 		var ps := load(part.model) as PackedScene
-		if _opens(part):
-			var src := ps.instantiate() as Node3D
-			for h in _hair(src):
-				_meshes[part.id].append([h.mesh, Set4Hat._in_model(h, src)])
+		var src := ps.instantiate() if ps != null and ps.can_instantiate() else null
+		_meshes[part.id] = _hair(src).map(func(h): return [h.mesh, Set4Hat._in_model(h, src)]) if src is Node3D else []
+		if src != null:
 			src.free()
+		if _meshes[part.id].is_empty():
+			_note(part.id, part, "model", "%s has no mesh named \"hair..\": \"%s\" worn" % [str(part.model).left(120), part.like], part.model)
 	return _meshes[part.id]
 
 
@@ -175,21 +176,12 @@ static func _usable(id: String, it) -> bool:
 	return true
 
 
-## Whether there's hair in a mod's model. It's opened to see, and its pictures with it: when it's first worn, and by look_over().
-static func _opens(part: Dictionary) -> bool:
-	var ps := load(part.model) as PackedScene
-	var n := ps.instantiate() if ps != null and ps.can_instantiate() else null
-	var found := n is Node3D and not _hair(n).is_empty()
-	if n != null:
-		n.free()
-	return found or _note(part.id, part, "model", "%s has no mesh named \"hair..\": \"%s\" worn" % [str(part.model).left(120), part.like], part.model)
-
-
-## Opens every model the mods bring, for the MODS page (Mods.look_over).
+## Opens every model the mods bring, for the MODS page (Mods.look_over). One nobody wears yet isn't kept.
 static func look_over() -> void:
 	_load()
 	for id in _styles:
-		_opens(_styles[id])
+		if not _meshes.has(id) and not _made(_styles[id]).is_empty():
+			_meshes.erase(id)
 
 
 ## Two points, the left ear (+x) and the right, [] for anything else.

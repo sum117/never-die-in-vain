@@ -35,7 +35,7 @@ static var _faces := {}
 ## The hat a look wears: its wardrobe item, or {} none.
 static func of(look: Dictionary) -> Dictionary:
 	var it: Dictionary = Set4Pilot.FIT.worn(look, "head")
-	return it if it.has("model") and Cosmetics.opens(it, it.model) else {}
+	return it if it.has("model") and Cosmetics.opens(it, "model") else {}
 
 
 ## Whether a look goes to hat hair: under any hat, every style (the hat layer is fitted over the hat hair).
@@ -178,7 +178,7 @@ static func wear_eyes(p: Set4Pilot, look: Dictionary) -> void:
 	if old != null:
 		old.queue_free()
 	var it: Dictionary = Set4Pilot.FIT.worn(look, "eyes")
-	if not it.has("model") or not Cosmetics.opens(it, it.model):
+	if not it.has("model") or not Cosmetics.opens(it, "model"):
 		return
 	if Set4Pilot.FIT.pet_accessory(p, it):
 		return

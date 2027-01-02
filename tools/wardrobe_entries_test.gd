@@ -23,7 +23,7 @@ const OUTFITS := ["casual", "hardsuit"]
 const NO_MODEL := "res://tools/mod_problems_test.tscn"  # (a scene that isn't 3D)
 const NO_JACKET := "res://assets/pilots/set4/msf_bob.glb"
 ## Listed, as the file is there, and never worn.
-const BROKEN := ["msf_ is hat_boonie.glb", "msf_ is msf_bob.glb", "msf_ is apose_web_rigged_iris.png", "a scene that isn't 3D", "a hat that isn't a model", "eyes model = \"%s\"" % PICTURE, "for sale: msf_bob.glb"]
+const BROKEN := ["msf_ is hat_boonie.glb", "msf_ is msf_bob.glb", "msf_ is apose_web_rigged_iris.png", "a scene that isn't 3D", "a hat that isn't a model", "eyes model = \"%s\"" % PICTURE, "for sale: msf_bob.glb", "for the dog alone"]
 var S4: GDScript
 var Cos: GDScript
 var errors := Errors.new()
@@ -80,6 +80,7 @@ func _run() -> void:
 	all.append(_with(_with(GOOD.eyes, "model", NO_MODEL), "id", "a scene that isn't 3D"))
 	for f: String in [HERS, NO_JACKET]:
 		all.append(_with(_with(_with(GOOD.jacket, "cuts", {"master_": f}), "tier", "C"), "id", "for sale: " + f.get_file()))
+	all.append(_with(_with(_with(GOOD.jacket, "cuts", {"m_": NO_JACKET, "doge_": HIS}), "tier", "C"), "id", "for the dog alone"))
 	all.append(_with(_with(GOOD.head, "slot", "hat"), "id", "slot hat"))
 	all = JSON.parse_string(JSON.stringify(all))  # (the types a file gives)
 
@@ -126,9 +127,12 @@ func _run() -> void:
 	_ok(_worn("female", "jacket", "msf_ is hat_boonie.glb, master_ good", "casual") and not _worn("female", "jacket", "msf_ is hat_boonie.glb, master_ good", "hardsuit"), "a jacket with one cut that can't be used")
 	_ok(S4.path_for(_look("female", {"head": "a hat that isn't a model"}), "casual").ends_with("master_bob.glb"), "hat hair without a hat")
 	pilots.account = {}
-	for f: String in [HERS, NO_JACKET]:
-		var id := "for sale: " + f.get_file()
-		_ok(Cos.buy(id) == (f == HERS) and Cos.owned(id) == (f == HERS), "%s: %s" % [id, "can't be bought" if f == HERS else "bought"])
+	for id: String in ["for sale: " + HERS.get_file(), "for sale: " + NO_JACKET.get_file(), "for the dog alone"]:
+		var good := id.ends_with(HERS.get_file())
+		_ok(Cos.buy(id) == good and Cos.owned(id) == good, "%s: %s" % [id, "can't be bought" if good else "bought"])
+	for id in ["jacket good", "msf_ is msf_bob.glb"]:  # (a story's gift)
+		Cos._cat.story_rewards = {"story_x": id}
+		_ok(Cos.debrief_rewards("", "", "story_x", true, true).size() == (1 if id == "jacket good" else 0), "%s: a story's gift: %s" % [id, id != "jacket good"])
 	Cos._opened.clear()
 	Cos.look_over()
 	var wrong: Array = Cos._opened.keys().filter(func(k): return not Cos._opened[k]).map(func(k): return k[0])

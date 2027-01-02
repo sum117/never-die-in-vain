@@ -45,8 +45,9 @@ const HAIR_FX := {"flame": 1, "starlight": 2}
 static var _cat := {}
 static var _items := {}
 static var _index := {}
-static var _opened := {}  # [an item, its model, the body] -> whether that one can be worn (opens)
-static var _last: PackedScene  # the last model opened, which is put on next: not read from the disk twice
+static var _opened := {}  # [an item, the field, its part, the model] -> whether that one can be worn (opens)
+static var _last: PackedScene  # the last model found good, which is put on next: not read from the disk twice
+static var ahead := Callable()  # set while models are only asked for (Set4Figure.request): called with each that isn't opened yet
 static var _cards: Array = []
 static var _overlay_tex: Texture2D
 static var _hair_tex: Texture2D
@@ -140,9 +141,8 @@ static func _cuts(it: Dictionary) -> bool:
 	return true
 
 
-## An outfit's or a garment's models, one for each body, those the game can use; the parts it "covers", and whether "jackets" go over it, as said or the usual.
-## A hardsuit takes the place of the whole suit, and can have models of its own "under_jacket": after this the model that each body wears there,
-## for those a jacket goes over.
+## An outfit's or a garment's models, one for each body, those that are there; the parts it "covers", and whether "jackets" go over it, as said or the usual.
+## A hardsuit takes the place of the whole suit, and can have models of its own "under_jacket" (Set4Outfit.under_jacket).
 static func _outfit(it: Dictionary) -> bool:
 	it.models = _bodies(it, "models")
 	if it.models.is_empty():
@@ -150,23 +150,21 @@ static func _outfit(it: Dictionary) -> bool:
 	if it.slot == "hardsuit":
 		if it.has("covers"):
 			_drop(it, "covers", "isn't for a hardsuit, which takes the place of the whole suit")
-		var under := _bodies(it, "under_jacket")
-		for body: String in under:
+		it.under_jacket = _bodies(it, "under_jacket")
+		for body: String in it.under_jacket.keys():
 			if not it.models.has(body):
 				_note(it, "under_jacket", "under_jacket \"%s\" needs a model in \"models\" too: left out" % body)
-		it.under_jacket = {}
-		for body: String in it.models:
-			if it.get("jackets", under.has(body)):
-				it.under_jacket[body] = under.get(body, it.models[body])
+				it.under_jacket.erase(body)
+	elif not it.has("jackets"):
+		it.jackets = not it.slot in ["outfit", "top"]
 	var known: Array = Set4Pilot.OUTFIT.PARTS.keys()
 	if it.has("covers") and not (it.covers is Array and it.covers.all(func(p): return p in known)):
 		_drop(it, "covers", "must be a list of %s" % ", ".join(known))
 	it.covers = known.filter(func(p): return p in it.get("covers", Set4Pilot.OUTFIT.COVERS[it.slot]))  # (in one order: the cut bodies are kept by it)
-	it.jackets = it.get("jackets", not it.slot in ["outfit", "top"] and (it.slot != "hardsuit" or not it.under_jacket.is_empty()))
 	return true
 
 
-## The models in an item's field, by body, that the game can use.
+## The models in an item's field, by body, that are there.
 static func _bodies(it: Dictionary, key: String) -> Dictionary:
 	var out := {}
 	if it.has(key) and not it[key] is Dictionary:
@@ -185,42 +183,49 @@ static func _there(path) -> bool:
 	return path is String and ResourceLoader.exists(path, "PackedScene")
 
 
-## Whether an item's model can be worn: a jacket's has a mesh named "jacket..", clothes have the bones of the body's pilots. A mod's is
-## opened to see, and its pictures with it: when it's first worn or bought, and by look_over(). (All of a mod's, opened as the catalogue
-## is read, held the game for seconds.)
-static func opens(it: Dictionary, path: String, body := "") -> bool:
+## Whether the model in an item's field (and its part: the body, or a jacket's cut) can be worn: a jacket's has a mesh named "jacket..", clothes
+## have the bones of the body's pilots. A mod's is opened to see, and its pictures with it: when it's first worn or bought, and by look_over().
+## (All of a mod's, opened as the catalogue is read, held the game for seconds.)
+static func opens(it: Dictionary, field: String, part := "") -> bool:
+	var path: String = it[field] if part == "" else it[field][part]
 	if path.ends_with(".glb") and MODELS.get(it.slot, []).any(func(own): return path.begins_with(own)) and not Mods.replaces(path):
 		return ResourceLoader.exists(path)
-	var key := [it.get("id"), path, body]
+	var key := [it.get("id"), field, part, path]
 	if not _opened.has(key):
-		_last = load(path) as PackedScene  # (a picture or a sound passes for one until it's loaded)
-		var n := _last.instantiate() if _last != null and _last.can_instantiate() else null
+		if ahead.is_valid():
+			ahead.call(path)
+			return true
+		var ps := load(path) as PackedScene  # (a picture or a sound passes for one until it's loaded)
+		var n := ps.instantiate() if ps != null and ps.can_instantiate() else null
 		var why := "isn't a model"
 		if n is Node3D:
-			why = Set4Pilot.OUTFIT.misfit(n, body) if it.slot in Set4Pilot.OUTFIT.COVERS else ""
+			why = Set4Pilot.OUTFIT.misfit(n, part) if it.slot in Set4Pilot.OUTFIT.COVERS else ""
 			if it.slot == "jacket" and n.find_children("jacket*", "MeshInstance3D", true, false).is_empty():
 				why = "has no mesh named \"jacket..\""
 		if n != null:
 			n.free()
 		_opened[key] = why == ""
-		if why != "":
-			_note(it, "cuts" if it.slot == "jacket" else "models" if it.slot in Set4Pilot.OUTFIT.COVERS else "model", "%s %s: not worn" % [_short(path), why], path)
+		if why == "":
+			_last = ps
+		else:
+			_note(it, field, "%s: %s %s: not worn" % [field if part == "" else "%s \"%s\"" % [field, part], _short(path), why], path)
 	return _opened[key]
 
 
-## An item's models, each with the body it's for ("" for any).
+## Where an item has its models, each [field, part] for opens().
 static func _models(it: Dictionary) -> Array:
-	if it.slot == "jacket":
-		return it.cuts.values().map(func(path): return [path, ""])
-	var out := [[it.model, ""]] if it.slot in ["head", "eyes"] else []
-	for k in ["models", "under_jacket"] if it.slot == "hardsuit" else ["models"] if it.slot in Set4Pilot.OUTFIT.COVERS else []:
-		for body: String in it[k]:
-			out.append([it[k][body], body])
+	if it.slot in ["head", "eyes"]:
+		return [["model", ""]]
+	var out := []
+	for field in ["cuts"] if it.slot == "jacket" else ["models", "under_jacket"] if it.slot == "hardsuit" else ["models"] if it.slot in Set4Pilot.OUTFIT.COVERS else []:
+		for part: String in it[field]:
+			out.append([field, part])
 	return out
 
 
+## Whether anybody can wear an item: a suit for under a jacket, or a jacket's cut for the dog alone, isn't enough.
 static func _wearable(it: Dictionary) -> bool:
-	var models := _models(it)
+	var models := _models(it).filter(func(m): return m[0] != "under_jacket" and not Set4Pilot.PETS.keys().any(func(pet): return m[1].begins_with(pet)))
 	return models.is_empty() or models.any(func(m): return opens(it, m[0], m[1]))
 
 
@@ -229,6 +234,7 @@ static func look_over() -> void:
 	for it: Dictionary in items():
 		for m: Array in _models(it):
 			opens(it, m[0], m[1])
+	_last = null
 
 
 static func _drop(it: Dictionary, key: String, why: String) -> void:
@@ -535,7 +541,7 @@ static func debrief_rewards(tier: String, grade: String, story_id := "", story_o
 	var out: Array = []
 	if is_story:
 		var sig := String(rules_story().get(story_id, ""))
-		if story_ok and sig != "" and not item(sig).is_empty():
+		if story_ok and sig != "" and not item(sig).is_empty() and _wearable(item(sig)):
 			var it := item(sig)
 			var e := {"uid": "cos:" + sig, "kind": "cos", "id": sig, "name": String(it["name"]), "tier": "story", "slot": String(it["slot"]), "why": "FIRST COMPLETION"}
 			e["new"] = _p().grant_unlock(e["uid"], story_id)

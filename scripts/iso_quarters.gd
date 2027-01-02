@@ -589,7 +589,11 @@ func shop_buy(id: String) -> bool:
 
 func _buy_clothing(cid: String) -> bool:
 	var price := Cosmetics.price(cid)
-	if price > int(save["credits"]) or not Cosmetics.buy(cid):
+	if price > int(save["credits"]):
+		return false
+	if not Cosmetics.buy(cid):
+		if price > 0 and not Cosmetics.owned(cid):  # (a mod's, with no model that can be worn)
+			L._say("COMMISSARY", "%s can't be worn: a mistake in its mod.\nMODS says which. Nothing was paid." % String(Cosmetics.item(cid)["name"]), 4.0)
 		return false
 	save["credits"] = int(save["credits"]) - price
 	_write()

@@ -51,7 +51,7 @@ func prepare(index: int, look: Dictionary, scene: PackedScene) -> bool:
 	var part: Dictionary = Set4Pilot.HAIR.of(look)
 	if not part.is_empty():
 		_hair = load(part.model) as PackedScene
-		var src := _hair.instantiate() if _hair != null else null
+		var src := _hair.instantiate() if _hair != null and _hair.can_instantiate() else null
 		for mesh in Set4Pilot.HAIR._hair(src) if src is Node3D else []:
 			_read_hair(mesh)
 		if src != null:

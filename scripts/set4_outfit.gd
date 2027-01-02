@@ -37,7 +37,7 @@ static func wear(p: Set4Pilot, look: Dictionary) -> bool:
 		var item := Set4Pilot.FIT.worn(look, slot)
 		if slot == "hardsuit" or item.is_empty() or item.covers.any(func(part): return part in full) or slot == "legwear" and not legs:
 			continue
-		if not Cosmetics.opens(item, item.models[body], body):
+		if not Cosmetics.opens(item, "models", body):
 			continue
 		var ps := load(item.models[body]) as PackedScene
 		if slot == "legwear":
@@ -62,7 +62,7 @@ static func wear(p: Set4Pilot, look: Dictionary) -> bool:
 ## jacket) is cut off at the collar.
 static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 	var path := suit(look, p._path)
-	if path == "" or not Cosmetics.opens(Set4Pilot.FIT.worn(look, "hardsuit"), path, Set4Pilot.FIT.body_of(look)):
+	if path == "":
 		return true
 	var ps := load(path) as PackedScene
 	var body := p.model.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.skin != null and not m.name.begins_with("hair"))
@@ -73,7 +73,25 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 		for m: MeshInstance3D in body:
 			_leave_out(m, p._sk, PARTS.keys(), WAIST[Set4Pilot.FIT.body_of(look)])
 	_put(p, ps)
-	return Set4Pilot.FIT.worn(look, "hardsuit").under_jacket.has(Set4Pilot.FIT.body_of(look))
+	return Set4Pilot.FIT.jacket(look).is_empty() or under_jacket(hardsuit(look), Set4Pilot.FIT.body_of(look)) != ""
+
+
+## The mod's hardsuit a look wears, {} for none; one whose model can't be worn is none, and the pilot has the game's.
+static func hardsuit(look: Dictionary) -> Dictionary:
+	var item := Set4Pilot.FIT.worn(look, "hardsuit")
+	return item if not item.is_empty() and Cosmetics.opens(item, "models", Set4Pilot.FIT.body_of(look)) else {}
+
+
+## Whether a jacket goes over an item, as it says; a hardsuit that doesn't say takes one where it has a model for under it.
+static func takes_jacket(item: Dictionary, body: String) -> bool:
+	return item.jackets if item.has("jackets") else item.under_jacket.has(body)
+
+
+## The model of a mod's hardsuit under a jacket, "" if none goes over it. One that can't be worn is as one that isn't there.
+static func under_jacket(item: Dictionary, body: String) -> String:
+	if takes_jacket(item, body) and item.under_jacket.has(body) and Cosmetics.opens(item, "under_jacket", body):
+		return item.under_jacket[body]
+	return item.models[body] if item.get("jackets", false) else ""
 
 
 ## The model of the mod's hardsuit that a look wears on one of the game's hardsuit models, "" for none. On the slimmer one, which the game
@@ -81,10 +99,11 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 static func suit(look: Dictionary, path: String) -> String:
 	var body := Set4Pilot.FIT.body_of(look)
 	var slim := path.get_file().begins_with(Set4Pilot.PREFIX[body].mediumsuit)
-	var item := Set4Pilot.FIT.worn(look, "hardsuit") if slim or path.get_file().begins_with(Set4Pilot.PREFIX[body].hardsuit) else {}
+	var item := hardsuit(look) if slim or path.get_file().begins_with(Set4Pilot.PREFIX[body].hardsuit) else {}
 	if item.is_empty():
 		return ""
-	return item.under_jacket.get(body, item.models[body]) if slim else item.models[body]
+	var own := under_jacket(item, body) if slim else ""
+	return own if own != "" else item.models[body]
 
 
 ## An item's meshes on the pilot's skeleton.
