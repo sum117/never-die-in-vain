@@ -73,6 +73,23 @@ func _run() -> void:
 	one.set_suit(Color.GREEN)
 	_ok(not _tinted(one).is_empty() and _tinted(one)[0][1].get_shader_parameter("suit_mask") == own, "the hairstyle's own mask isn't used")
 	one.free()
+	# before the skin: only the surface the mask fits is touched; the eyes still reach every one after it
+	one = _pilot("msf_bob.glb")
+	var boots := MeshInstance3D.new()
+	boots.name = "Boots"
+	boots.mesh = BoxMesh.new()
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color.BLUE
+	blue.albedo_texture = ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+	boots.mesh.surface_set_material(0, blue)
+	one.model.add_child(boots)
+	one.set_suit(Color.GREEN)
+	_ok(_tinted(one).size() == 1 and boots.get_active_material(0) == blue, "the suit's colour changes a mesh its mask doesn't fit")
+	one.set_eyes(Color.BLUE)
+	_ok(one._skin_mats().size() == 2 and one._skin_mats().all(func(m): return m.get_shader_parameter("eyes") == Color.BLUE), "the eyes miss a mesh after the suit")
+	one.set_skin(Color("#8a5a3c"))
+	_ok(_tinted(one).size() == 1 and _tinted(one)[0][1].get_shader_parameter("skin") == Color("#8a5a3c"), "the skin after the suit")
+	one.free()
 	_mask("msm", Vector2i(128, 64))
 	var off = _pilot("msm_crewcut.glb")
 	off.set_suit(Color.GREEN)
@@ -105,6 +122,11 @@ func _run() -> void:
 			_ok(_mats(p) == had, k[0] + ": a suit this shader can't draw is changed")
 		else:
 			_ok(_tinted(p).size() == 1 and String(k[1]) in (_tinted(p)[0][1] as ShaderMaterial).shader.code.get_slice("shader_type", 0).get_slice("//", 0), k[0] + ": lost")
+	var orm := ORMMaterial3D.new()
+	orm.albedo_texture = (p.model.find_children("suit*", "MeshInstance3D", true, false)[0].mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+	p.model.find_children("suit*", "MeshInstance3D", true, false)[0].set_surface_override_material(0, orm)
+	p.set_suit(Color.GREEN)
+	_ok(orm in _mats(p), "an ORM material is changed")
 	_suit_with(p, func(m):
 		m.normal_scale = 0.3
 		m.alpha_scissor_threshold = 0.7

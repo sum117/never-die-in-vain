@@ -107,6 +107,7 @@ var ap_up: AnimationPlayer  # (the held thing's sips / drags: the upper body's b
 var ap_grip: AnimationPlayer  # (the fingers round what she holds: hand/Grip_<name>, over both)
 
 var model: Node3D
+var _toned := false  # (set_skin has run: every body surface is in SKIN_SHADER)
 var ap: AnimationPlayer
 var _sk: Skeleton3D
 var _sit_hip := -1.0
@@ -271,6 +272,7 @@ static func _eye_part(mi: MeshInstance3D, s: int, pre: Array = ["eye", "iris"]) 
 ## The skin re-toned (shaders/set4_skin.gdshader: the texture's peach moved to this colour) on every body surface; the
 ## hair keeps its own material.
 func set_skin(tone: Color) -> void:
+	_toned = true
 	for m in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if mi.name.begins_with("hair") or mi.name.begins_with("jacket") or String(mi.name).to_lower().begins_with("suit"):  # ("suit*": Codex's palette-textured hardsuit, no skin on it, 2026-12-15)
@@ -281,13 +283,21 @@ func set_skin(tone: Color) -> void:
 			var cur := mi.get_active_material(s)
 			var sm := cur as ShaderMaterial
 			if sm == null or sm.shader != SKIN_SHADER:
-				var bm := cur as BaseMaterial3D
-				if bm == null or bm.albedo_texture == null:
+				sm = _skin_material(cur as BaseMaterial3D)
+				if sm == null:
 					continue
-				sm = _as_shader(bm, SKIN_SHADER)
-				sm.set_shader_parameter("sheet_skin", SHEET_SKIN)
 				mi.set_surface_override_material(s, sm)
 			sm.set_shader_parameter("skin", tone)
+
+
+## A body surface's own material in shaders/set4_skin.gdshader, the skin as drawn; null if it has no texture.
+static func _skin_material(bm: BaseMaterial3D) -> ShaderMaterial:
+	if bm == null or bm.albedo_texture == null:
+		return null
+	var sm := _as_shader(bm, SKIN_SHADER)
+	sm.set_shader_parameter("sheet_skin", SHEET_SKIN)
+	sm.set_shader_parameter("skin", SHEET_SKIN)
+	return sm
 
 
 ## A model's own material, its textures handed to one of our shaders.
@@ -380,7 +390,7 @@ func set_eyes(col: Color) -> void:
 	var mask := _iris_mask()
 	if mask == null:
 		return
-	if _skin_mats().is_empty():
+	if not _toned:
 		set_skin(SHEET_SKIN)  # (the shader swapped in, the skin as drawn)
 	for sm in _skin_mats():
 		sm.set_shader_parameter("iris_mask", mask)
@@ -434,15 +444,12 @@ func set_suit(col: Color) -> void:
 			var tex := _albedo_of(mi.get_active_material(s))
 			if tex != null and tex.get_size() == mask.get_size() and not _eye_part(mi, s):
 				(on if is_suit else body).append([mi, s])
-	if not has_mesh:
-		on = body
-		if not on.is_empty() and _skin_mats().is_empty():
-			set_skin(SHEET_SKIN)  # (the shader swapped in, the skin as drawn)
-	for o: Array in on:
+	for o: Array in on if has_mesh else body:
 		var mi: MeshInstance3D = o[0]
 		var sm := mi.get_active_material(o[1]) as ShaderMaterial
-		if sm == null and has_mesh:
-			sm = _suit_material(mi.get_active_material(o[1]) as BaseMaterial3D)
+		if sm == null:
+			var bm := mi.get_active_material(o[1]) as BaseMaterial3D
+			sm = _suit_material(bm) if has_mesh else _skin_material(bm)
 			if sm != null:
 				mi.set_surface_override_material(o[1], sm)
 		if sm == null or not (sm.shader == SKIN_SHADER or sm.shader in _suit_shaders.values()):
@@ -461,7 +468,7 @@ static func _albedo_of(m: Material) -> Texture2D:
 ## A suit's own material in shaders/set4_suit.gdshader, which draws it the same; null if it has something that shader doesn't
 ## draw (see-through, vertex colours ..): that suit stays as built.
 static func _suit_material(bm: BaseMaterial3D) -> ShaderMaterial:
-	if bm == null or not bm.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR] or bm.metallic_texture != bm.roughness_texture \
+	if not bm is StandardMaterial3D or not bm.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR] or bm.metallic_texture != bm.roughness_texture \
 			or (bm.metallic_texture != null and (bm.roughness_texture_channel != BaseMaterial3D.TEXTURE_CHANNEL_GREEN or bm.metallic_texture_channel != BaseMaterial3D.TEXTURE_CHANNEL_BLUE)):
 		return null
 	var plain := StandardMaterial3D.new()

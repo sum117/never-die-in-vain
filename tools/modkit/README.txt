@@ -266,11 +266,13 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
   * Suit colour: masks/<file>_suit.png marks the suit's trim and lights (white = trim, black or transparent = left as it is; a
     middle grey already counts as white), and they take the player's SUIT colour, with the shading you drew. hsd_bob_suit.png is
     for hsd_bob.glb, hsd_suit.png for every hsd_ hairstyle without its own. Under a fitted jacket she wears the msf_ model (he
-    the msm_ one), which needs a mask too. Cover the soft edge of a line, or its old colour stays there as a rim.
+    the msm_ one), which needs a mask too. msm_cap.glb (he in a jacket and a hat) has another texture layout than the other
+    msm_ models, so give it its own. Cover the soft edge of a line, or its old colour stays there as a rim.
     Make it the exact size of the texture it lies on: that of the mesh whose name begins with "suit", and on a model with no
-    such mesh the body's. A mask of another size isn't used. With no mask the suit keeps its own colours. So does a "suit" mesh
-    that is see-through or uses vertex colours or an occlusion texture (cutouts are fine). Lights that glow need a "suit" mesh:
-    a suit painted on the body has no glow.
+    such mesh the body's (there every texture of that size takes the mask, hair, eyes and jackets aside). A mask of another
+    size isn't used. With no mask the suit keeps its own colours. So does a "suit" mesh that is see-through or unlit, or uses
+    vertex colours, an occlusion texture or a moved or scaled texture (cutouts are fine). Lights that glow need a "suit" mesh:
+    a suit painted on the body has no glow. The PILOT COMMS picture can't colour a suit that is in one mesh with the head.
     A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
   * Eyes of their own: a mesh or a material whose name begins with "eye" (eye_white, eye_lash ..) or "iris" keeps its own
     material: the skin colour leaves it alone. An "iris" one takes the player's eye colour (multiplied with its texture, so
