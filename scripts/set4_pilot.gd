@@ -356,10 +356,12 @@ static func _as_shader(bm: BaseMaterial3D, shader: Shader) -> ShaderMaterial:
 
 ## The hair in this colour (shaders/set4_hair_tint.gdshader: the strands' shading kept, the hue this), for a look with a
 ## hair colour of its own (Zero wing, PilotGen.ZERO "hair_tint"); everyone else wears their style's own.
-func set_hair_tint(col: Color, on: Node = model) -> void:
-	var mine: Dictionary = HAIR.whole(_path) if on == model else {}
-	if not mine.is_empty() and same_hair(col, Color(mine.color)):  # (a mod's whole pilot, painted in this colour)
-		return
+func set_hair_tint(col: Color) -> void:
+	if HAIR.whole(_path).is_empty():  # (a mod's whole pilot: Set4Hair.wear, which knows the hair's own colour)
+		dye(col, model)
+
+
+func dye(col: Color, on: Node) -> void:
 	for m in on.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if not mi.name.begins_with("hair"):

@@ -55,15 +55,18 @@ static func choose(look: Dictionary, id: String) -> void:
 ## The model a pilot with this look is built from, for one of the game's: the mod's whole pilot of the same name, where it has one. Only
 ## for this machine: look["set4"], which the others get too, stays the game's path.
 static func model(look: Dictionary, path: String) -> String:
-	var own := String(of(look).get("pilots", "")) + path.get_file()
-	return own if own != path.get_file() and path.begins_with(Set4Pilot.DIR) and ResourceLoader.exists(own, "PackedScene") else path
+	var part := of(look)
+	if part.get("pilots", "") == "" or not path.begins_with(Set4Pilot.DIR) or not path.get_file() in _files(part):
+		return path
+	var own: String = part.pilots + path.get_file()
+	return own if _opened.get(own, true) and ResourceLoader.exists(own, "PackedScene") else path
 
 
-## The hairstyle whose whole pilot a model is, {} for any other model.
+## A hairstyle whose whole pilot a model is, {} for any other model. (Two may share a file: what's in the look is of().)
 static func whole(path: String) -> Dictionary:
 	_load()
 	for id in _styles:
-		if _styles[id].pilots != "" and _styles[id].pilots == path.get_base_dir() + "/":
+		if _styles[id].pilots != "" and _styles[id].pilots == path.get_base_dir() + "/" and path.get_file() in _files(_styles[id]):
 			return _styles[id]
 	return {}
 
@@ -84,10 +87,18 @@ static func stands(path: String) -> bool:
 
 
 ## Puts the look's hairstyle on, in the place of the model's own hair, on the Head bone (the roots' colour on the scalp stays).
-## Not on a model whose hair isn't the one it's like: the hat hair, the named cast, the pets. Nor on a mod's whole pilot, who has it.
+## Not on a model whose hair isn't the one it's like: the hat hair, the named cast, the pets. A mod's whole pilot has it, and is only dyed.
 static func wear(p: Set4Pilot, look: Dictionary) -> void:
 	var part := of(look)
-	if part.is_empty() or part.model == "" or not whole(p._path).is_empty() or not p._path.get_file().get_basename().ends_with("_" + part.like):
+	if part.is_empty():
+		return
+	var col := Chibi._col(look.get("hair"), Color(part.color))
+	var dyed := not Set4Pilot.same_hair(col, Color(part.color))
+	if not whole(p._path).is_empty():
+		if dyed:
+			p.dye(col, p.model)
+		return
+	if part.model == "" or not p._path.get_file().get_basename().ends_with("_" + part.like):
 		return
 	var own := _hair(p.model)
 	var made := _made(part)
@@ -107,9 +118,8 @@ static func wear(p: Set4Pilot, look: Dictionary) -> void:
 		mi.mesh = m[0]
 		mi.transform = head.affine_inverse() * carry * m[1]
 		att.add_child(mi)
-	var col := Chibi._col(look.get("hair"), Color(part.color))
-	if not Set4Pilot.same_hair(col, Color(part.color)):
-		p.set_hair_tint(col, att)
+	if dyed:
+		p.dye(col, att)
 
 
 ## A hairstyle's meshes, each [mesh, where it is in the file]; kept once worn (a base full of it reads it once). The model is opened for it,
@@ -198,7 +208,9 @@ static func _usable(id: String, it) -> bool:
 	if not it.get("like") is String or not it.like in game:
 		return _note(id, it, "like", "needs a \"like\", one of %s: left out" % ", ".join(game))
 	if it.has("pilots") and not _has_pilot(it):
-		_note(id, it, "pilots", "\"pilots\": %s has none of %s: not used" % [str(it.pilots).left(120), ", ".join(_files(it))])
+		_note(id, it, "pilots", "\"pilots\": %s has none of %s: %s" % [str(it.pilots).left(120), ", ".join(_files(it)), "not used" if it.has("model") else "left out"])
+		if not it.has("model"):
+			return false
 		it.erase("pilots")
 	if it.has("model") or not it.has("pilots"):
 		if not it.get("model") is String or not ResourceLoader.exists(it.model, "PackedScene"):
@@ -225,9 +237,10 @@ static func _has_pilot(it: Dictionary) -> bool:
 	return it.pilots != Set4Pilot.DIR and _files(it).any(func(f): return ResourceLoader.exists(it.pilots + f, "PackedScene"))
 
 
-## The names of the game's files with the hairstyle that a mod's is like, one for each outfit.
+## The names of the game's files that a mod's whole pilots can stand in for, one for each outfit: with the hairstyle it is like, and the hat hair.
 static func _files(it: Dictionary) -> Array:
-	return Set4Pilot.PREFIX[it.body].values().map(func(pre): return pre + it.like + ".glb")
+	var pres: Array = Set4Pilot.PREFIX[it.body].values()
+	return pres.map(func(pre): return pre + it.like + ".glb") + pres.map(func(pre): return pre + "cap.glb")
 
 
 ## Opens every model the mods bring, for the MODS page (Mods.look_over). One nobody wears yet isn't kept.

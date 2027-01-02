@@ -132,7 +132,7 @@ static func draw_memorial(ci: CanvasItem, tex: Texture2D, r: Rect2, dead: bool) 
 
 static func _key(look: Dictionary, talk: bool) -> String:
 	return "%s|%s|%s|%s|%d|%s|%s%s" % [layer_id(look), set4_hair_of(look), look.get("hair", ""), look.get("eyes", ""), int(look.get("skin", 1)), look.get("suit", ""), talk,  # (suit: the set 4 busts' trim)
-		"|%s|%s" % [look["hair_part"], _models(look)] if _filmed(look) else ""]
+		"|%s|%s" % [look["hair_part"], _bare(look).cos.hardsuit] if _filmed(look) else ""]
 
 
 ## A picture's other version ("_casual", "_talk") at base (its path without .png), if it's there and of the same person: with
@@ -186,7 +186,7 @@ static func texture(look: Dictionary, talk := false, casual := false) -> Texture
 		return _cache[key]
 	var tex := ImageTexture.create_from_image(_blank())
 	_keep(key, tex)
-	_render(look, talk, tex)
+	_render(look.duplicate(true), talk, tex)  # (a copy: the creator changes its look while a model is still on its way)
 	return tex
 
 
@@ -374,12 +374,16 @@ static func _bare(look: Dictionary) -> Dictionary:
 	return lk
 
 
-## The models in that picture: the pilot, and a mod's hardsuit and hair.
+## The models in that picture: the pilot, and a mod's hardsuit and hair. Only named here, none is opened.
 static func _models(look: Dictionary) -> Array:
+	var was := Cosmetics.ahead
+	Cosmetics.ahead = func(_path): pass
 	var lk := _bare(look)
 	var path := Set4Figure.model_of(lk)
 	var hair: String = Set4Pilot.HAIR.of(lk).model if Set4Pilot.HAIR.whole(path).is_empty() else ""
-	return [path, Set4Pilot.OUTFIT.suit(lk, path), hair].filter(func(f): return f != "")
+	var out := [path, Set4Pilot.OUTFIT.suit(lk, path), hair].filter(func(f): return f != "")
+	Cosmetics.ahead = was
+	return out
 
 
 ## The game closing with one still being made: waited for, as CustomPilots._let_go.
@@ -398,18 +402,21 @@ static func _film(look: Dictionary, talk: bool) -> Control:
 	var tree := Engine.get_main_loop() as SceneTree
 	var held := []
 	for f in _models(look):
-		if ResourceLoader.load_threaded_request(f) == OK:
-			while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				await tree.process_frame
-			held.append(ResourceLoader.load_threaded_get(f))
+		var asked := ResourceLoader.load_threaded_request(f) == OK
+		while asked and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		held.append(ResourceLoader.load_threaded_get(f) if asked else null)
 	if held.is_empty() or not held[0] is PackedScene:
 		return null
+	var path: String = held[0].resource_path
+	if not Set4Pilot.HAIR.whole(path).is_empty() and not Set4Pilot.HAIR.stands(path):
+		return await _film(look, talk)  # (a mod's whole pilot that can't be worn: now it's the game's, as in the base)
 	var lk := _bare(look)
 	var male := int(String(look.get("body", "female")) == "male")
 	var feed: SubViewport = load("res://scripts/pilot_comms/feed.gd").new()  # (not loaded with this script: only such a pilot needs it)
 	var face = feed.Face.new()
-	face.suit = Set4Pilot.OUTFIT.suit(lk, held[0].resource_path)
-	var job := {"face": face, "feed": feed, "held": held}
+	face.suit = Set4Pilot.OUTFIT.suit(lk, path)
+	var job := {"face": face, "feed": feed, "held": held, "good": false}
 	job["task"] = WorkerThreadPool.add_task(func(): feed.Face.Atlas.draw(); job["good"] = face.prepare(male, lk, held[0]), false, "filmed portrait")
 	_films.append(job)
 	Crash.at_quit(_let_go)
@@ -471,29 +478,32 @@ static func _render(look: Dictionary, talk: bool, tex: ImageTexture, tries := 0)
 	# (scripts/render_thread.gd) the read is started there, and its pixels picked up here;
 	# with the default model call_on_render_thread runs it here and now.)
 	if RenderingServer.get_rendering_device() != null:
-		var got := []  # (not handed back by call_deferred: while the render thread loads a file for the ResourceLoader, a deferred call stays on it)
-		RenderingServer.call_on_render_thread(_read_on_render_thread.bind(vp.get_texture().get_rid(), got))
-		while got.is_empty() and is_instance_valid(vp):
+		var got := [PackedByteArray()]  # (not handed back by call_deferred: while the render thread loads a file for the ResourceLoader, a deferred call stays on it)
+		var done := Semaphore.new()
+		RenderingServer.call_on_render_thread(_read_on_render_thread.bind(vp.get_texture().get_rid(), got, done))
+		while not done.try_wait():
 			await tree.process_frame
-		if not got.is_empty():
-			_apply(got[0], vp, tex, look, talk, tries, stamp)
+			if not is_instance_valid(vp):
+				return
+		_apply(got[0], vp, tex, look, talk, tries, stamp)
 		return
 	_read_slow(vp, tex, look, talk, tries, stamp)
 
 
-static func _read_on_render_thread(vtex: RID, got: Array) -> void:
+static func _read_on_render_thread(vtex: RID, got: Array, done: Semaphore) -> void:
 	var rd := RenderingServer.get_rendering_device()
 	var rid := RenderingServer.texture_get_rd_texture(vtex)
 	if rid.is_valid() and rd.texture_get_format(rid).format in [RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.DATA_FORMAT_R8G8B8A8_SRGB]:
 		# (Never a lambda here: a read still on its way as the game closes is let go of after the scripts are gone, and a
 		# lambda takes its script with it, which crashed the exit. 2026-12-13, 2 closes in 45 of a short mission.)
-		if rd.texture_get_data_async(rid, 0, _read_done.bind(got)) == OK:
+		if rd.texture_get_data_async(rid, 0, _read_done.bind(got, done)) == OK:
 			return
-	got.append(PackedByteArray())  # (_apply reads it the old way)
+	done.post()  # (nothing in it: _apply reads it the old way)
 
 
-static func _read_done(data: PackedByteArray, got: Array) -> void:
-	got.append(data)
+static func _read_done(data: PackedByteArray, got: Array, done: Semaphore) -> void:
+	got[0] = data
+	done.post()
 
 
 ## THE STAMP: a number of this read-back's own in the picture's four corners (3 px squares, drawn over everything, a bit
