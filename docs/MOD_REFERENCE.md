@@ -1,6 +1,6 @@
 # NEVER DIE IN VAIN: mod reference
 
-Every file a mod can add, replace or patch, and every key the game reads in it, read from the game's code (game version 0.7.10, 115 files, 10240 keys).
+Every file a mod can add, replace or patch, and every key the game reads in it, read from the game's code (game version 0.7.10, 115 files, 10242 keys).
 The guides are [MODDING.md](MODDING.md) and the modding kit's README.txt: start there. This is the full list.
 
 Made from `tools/modkit/mod_reference.json` by `python tools/check_mod_reference.py --write-md`. Don't edit it by hand: change the JSON, then run that. The full key tables of the 12 largest files are in [MOD_REFERENCE_LARGE.md](MOD_REFERENCE_LARGE.md).
@@ -129,7 +129,7 @@ Made from `tools/modkit/mod_reference.json` by `python tools/check_mod_reference
 | `data/iso_rooms/<room>.json` | content | yes | yes | 105 | [Base rooms (the iso lobby's layouts)](#lobby-iso-room) |
 | `data/iso_rooms/base.json` | content | yes | yes | 11 | [Base floor plan](#lobby-iso-base) |
 | `data/iso_rooms/prop_keep.json` | content | yes | yes | 7 | [Base props kept in their older look](#lobby-iso-prop-keep) |
-| `data/wardrobe.json` | content | yes | no | 41 | [Wardrobe catalogue (clothing at the COMMISSARY)](#lobby-wardrobe) |
+| `data/wardrobe.json` | content | yes | no | 43 | [Wardrobe catalogue (clothing at the COMMISSARY)](#lobby-wardrobe) |
 | `data/bodies/<name>.json` | dev | no | yes | 21 | [Measured pilot bodies (trial)](#lobby-bodies) |
 | `data/clothing_clip/<build>.json` | dev | no | no | 9 | [Clothing clip scans (dev)](#lobby-clothing-clip) |
 | `data/cosmetics.json` | dev | no | no | 29 | [Old pixel-head cosmetics (mothballed)](#lobby-cosmetics-old) |
@@ -6371,6 +6371,8 @@ Example:
 | `items[].covers[]` | `string` | - | one of `neck`, `torso`, `arms`, `hands`, `hips`, `legs`, `feet` | A part of the body, by the bones that carry it; the feet, the legs, the hips and the torso end where the casual clothes do (the top of the boots at 0.25 m, the waist at 1.09 m, men 1.05). |
 | `items[].under_jacket` | `object` | - | - | A hardsuit's slimmer models, by body, worn under a jacket. A body without models can't have one. |
 | `items[].under_jacket.<body>` | `res_path` | - | one of `female`, `male` | A GLB (res://...), made as the one in models. |
+| `items[].suit_mask` | `object` | - | - | A hardsuit's pictures for the player's SUIT colour, by body. Left out: the suit keeps its own colours. |
+| `items[].suit_mask.<body>` | `res_path` | - | one of `female`, `male` | A picture (res://...), imported or a plain .png, of the size of the suit's texture: white where the SUIT colour goes, black elsewhere. Used on the model in models and on the one in under_jacket. |
 | `items[].jackets` | `bool` | - | - | Whether a jacket goes over it. Left out: not over an outfit or a top, over a hardsuit only on a body with an under_jacket, over the others yes. true on a hardsuit: on a body without an under_jacket over its models. |
 | `items[].story` | `id` | `""` | - | Tier 'story' items: the mission whose name the WARDROBE shows in 'Complete `<name>` for the first time'. |
 | `items[].render` | `string` | `""` | one of `overlay`, `hair`, `mesh` | The old pixel-head art (mothballed): how the old chibi drew it. The Set 4 pilots ignore it. |

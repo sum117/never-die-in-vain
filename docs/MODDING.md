@@ -975,13 +975,15 @@ the comms. It works as the clothes above do, and replaces the whole suit, so it 
 ```json
 {"id": "mymod_type99", "name": "Type 99", "slot": "hardsuit", "tier": "B", "price": 300, "desc": "Made to measure.",
  "models": {"female": "res://assets/pilots/suits/mymod_type99_f.glb", "male": "res://assets/pilots/suits/mymod_type99_m.glb"},
- "under_jacket": {"female": "res://assets/pilots/suits/mymod_type99_slim_f.glb"}}
+ "under_jacket": {"female": "res://assets/pilots/suits/mymod_type99_slim_f.glb"},
+ "suit_mask": {"female": "res://assets/pilots/suits/mymod_type99_f_trim.png", "male": "res://assets/pilots/suits/mymod_type99_m_trim.png"}}
 ```
 
 | Key | What it is |
 |---|---|
 | `models` | as above: a GLB for each body |
 | `under_jacket` | a slimmer model for each body, worn under a jacket cut for `msf_` or `msm_`, where the game's own suit comes without its armour too. A body without `models` can't have one. One the game can't use counts as left out |
+| `suit_mask` | a picture for each body, for the player's SUIT colour: below. Left out: the suit keeps its own colours |
 | `jackets` | whether a jacket goes over it. Left out: only on a body with an `under_jacket`, as armour comes through a jacket (in the example: over hers, not over his). `true`: on both, and a body without an `under_jacket` wears its `models` there. `false`: on neither |
 
 - **Model it over the pilot in the hardsuit**: `assets/pilots/set4/hardsuit_hd_rigged.glb`, a man's `male_hardsuit_rigged.glb` (both in
@@ -990,10 +992,10 @@ the comms. It works as the clothes above do, and replaces the whole suit, so it 
 - **Close the collar round the neck, in front too, up to 1.51 m, a man's up to 1.53 m at the nape.** There the heads end that the game
   wears on a hardsuit: the neck stops, its edge is ragged, and a dark ring of the game's own collar is still on it (a man's has an
   orange stripe). Nothing else of the game's suit stays.
-- **The SUIT colour** that the player picks goes where a mask beside the model is white: for `mymod_type99_f.glb` that is
-  `masks/mymod_type99_f_suit.png` in the same folder, and a model for `under_jacket` needs its own. Paint the trim and the lights white, the
-  rest black, in a picture of exactly the size of the suit's texture. They keep their shading and glow. Without a mask the suit
-  keeps its own colours, as does a surface whose texture has another size or whose material is see-through, unlit or uses vertex colours.
+- **The SUIT colour** that the player picks goes where the picture in `suit_mask` is white. Paint the trim and the lights white and the rest
+  black, in exactly the size of the suit's texture. They keep their shading and glow. The same picture is used under a jacket, so lay
+  both models out over one texture. A surface keeps its own colours if its texture has another size, or its material is see-through or
+  unlit or uses vertex colours.
 - Materials, a `skin` mesh, bones, draw calls, the picture and multiplayer are as above. A player without the mod sees the game's suit.
 - The pilot's own arms and body in the cockpit are another model and stay the game's, as do the suits of the mourners at a funeral.
 

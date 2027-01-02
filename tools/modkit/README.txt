@@ -268,8 +268,8 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
     Skin that shows goes in a mesh named skin..., so it takes the player's skin tone. More: MODDING.txt, "Pilot outfits".
   * A new hardsuit, beside the game's, in the base, in missions and on the comms: the same with "slot": "hardsuit" and no "covers",
     the whole suit modelled over hardsuit_hd_rigged.glb (a man's: male_hardsuit_rigged.glb), its collar closed round the neck up to
-    1.51 m, in front too (a man's: 1.53 m at the nape). "under_jacket" can name a slimmer model for each body, worn under a jacket.
-    More: MODDING.txt, "Hardsuits".
+    1.51 m, in front too (a man's: 1.53 m at the nape). "under_jacket" can name a slimmer model for each body, worn under a jacket,
+    and "suit_mask" a picture that is white where the player's SUIT colour goes. More: MODDING.txt, "Hardsuits".
   * The walks, idles and sitting are Quaternius UAL1 clips (assets/quaternius/ual/UAL1_Standard.glb) played on these bones,
     so any model on this skeleton moves with them. Size: a pilot is about 1.44 m tall in the lobby (the game scales them).
   * Animations of your own, the women's and the men's apart: add assets/quaternius/ual/UAL1_Female.glb and/or UAL1_Male.glb
@@ -303,8 +303,8 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
     occlusion texture or a moved or scaled texture (cutouts are fine). Lights that glow need a "suit" mesh: in the base and on
     the field a suit painted on the body has no glow. The PILOT COMMS picture colours one painted on the body only if its
     material has none of the above and the head is a mesh of its own.
-    A hardsuit for the wardrobe's slot, or a whole pilot for a hairstyle, has its masks beside its own model (docs/MODDING.md,
-    "Hardsuits"). A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
+    A whole pilot for a hairstyle can have its masks beside it, and a hardsuit for the wardrobe names its own in "suit_mask"
+    (MODDING.txt, "Hardsuits"). A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
   * Eyes of their own: a mesh or a material whose name begins with "eye" (eye_white, eye_lash ..) or "iris" keeps its own
     material: the skin colour leaves it alone. An "iris" one takes the player's eye colour (multiplied with its texture, so
     paint it in greys), and needs no mask. A mesh named "iris" takes it on every material, so with the white or the pupil
@@ -719,7 +719,7 @@ and patches/example_patch/data/wardrobe.json adds a hat to the COMMISSARY:
     and "msm_" for the men. Each file (imported in Godot: 3a) has a mesh object named "jacket..", modelled over a base pilot's
     body (4b) and skinned to it. "fitted": true wears it as you modelled it; without it the game makes it a little wider and
     higher at the shoulders.
-  * An outfit, a top, a bottom, legwear or shoes have "models" and "covers", a hardsuit "models" and "under_jacket": 4b.
+  * An outfit, a top, a bottom, legwear or shoes have "models" and "covers", a hardsuit "models", "under_jacket" and "suit_mask": 4b.
   * The wardrobe offers a jacket only to pilots it has a cut for. For a hat or eyewear: "bodies": ["female"] or ["male"].
   * An item the game can't show (no "name", a model that isn't there ..) is left out, and so is a field of the wrong kind: the
     MODS page names each, under your mod.

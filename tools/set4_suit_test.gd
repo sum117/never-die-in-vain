@@ -251,22 +251,26 @@ func _run() -> void:
 	quit(1 if bad else 0)
 
 
-## A mod's hardsuit from the slot takes the colour through the mask beside its own model, and never the game's: in the base, on the field, in
-## PILOT COMMS, and under a jacket. Without one it stays as made.
+## A mod's hardsuit from the slot takes the colour through its own "suit_mask", and never through the game's mask: in the base, on the field,
+## in PILOT COMMS, and under a jacket. Without one, or with one of another size, it stays as made.
 func _from_the_slot() -> void:
 	var cos: GDScript = load("res://scripts/cosmetics.gd")
 	var lobby: GDScript = load("res://scripts/chibi_lobby.gd")
 	var item := {"id": "t_suit", "name": "T", "slot": "hardsuit", "tier": "B", "price": 1, "models": {"female": DIR + "fu_cap.glb", "male": DIR + "mu_cap.glb"}, "under_jacket": {"female": DIR + "fu_bob.glb"}}
-	_ok(cos._usable(item), "the test's hardsuit isn't usable")
-	cos.items().append(item)
-	cos._items[item.id] = item
 	_mask("hsd", Vector2i(128, 64))
+	_mask("t_f", _body_tex("fu_cap.glb").get_size(), MOD)
+	_mask("t_m", _body_tex("mu_cap.glb").get_size(), MOD)
+	_mask("t_small", Vector2i(4, 4), MOD)
+	var both := {"female": MOD + "masks/t_f_suit.png", "male": MOD + "masks/t_m_suit.png"}
+	var small := {"female": MOD + "masks/t_small_suit.png", "male": MOD + "masks/t_small_suit.png"}
 	for t in [["female", "fu_cap", {}], ["male", "mu_cap", {}], ["female", "fu_bob", {"jacket": "jacket_varsity"}]]:
 		var look := {"body": t[0], "set4_hair": "bob" if t[0] == "female" else "crewcut", "skin": 3, "eyes": "#c9862a", "suit": "#2c6ac0", "cos": {"hardsuit": "t_suit"}.merged(t[2])}
-		for masked in [false, true]:
-			if masked:
-				_mask(t[1], _body_tex(t[1] + ".glb").get_size())
-			var what := "%s from the slot, %s: " % [t[1], "a mask" if masked else "no mask"]
+		for masks in [{}, both, small]:
+			var masked: bool = masks == both
+			cos._opened.clear()
+			cos._items[item.id] = item.merged({"suit_mask": masks}).duplicate(true)
+			_ok(cos._usable(cos._items[item.id]) and cos._items[item.id].suit_mask == masks, "the test's hardsuit isn't usable: %s" % masks)
+			var what := "%s from the slot, %s: " % [t[1], "its mask" if masked else "a small one" if masks else "no mask"]
 			var c = load("res://scripts/chibi.gd").new()
 			root.add_child(c)
 			c.setup(lobby.iso_look(look, "hardsuit"))
@@ -284,7 +288,6 @@ func _from_the_slot() -> void:
 				_worn(face, masked, what + "PILOT COMMS")
 				face.model.free()
 	cos._items.erase(item.id)
-	cos.items().erase(item)
 
 
 ## Whether the suit from the slot is in the look's colour (or, without a mask, in no colour), and nothing else on her that's drawn, but for the

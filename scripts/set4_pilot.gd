@@ -503,10 +503,9 @@ func set_suit(col: Color, own_look := false) -> void:
 static func _paint_suit(on: Array, mask: Texture2D, col: Color, plain: bool) -> void:
 	for o: Array in on:
 		var mi: MeshInstance3D = o[0]
-		var m := mi.get_active_material(o[1])
-		var tex := _albedo_of(m)
-		if tex == null or tex.get_size() != mask.get_size() or _eye_part(mi, o[1]):
+		if not _fits(mi, o[1], mask):
 			continue
+		var m := mi.get_active_material(o[1])
 		var sm: ShaderMaterial
 		if m is ShaderMaterial:
 			sm = m.duplicate()  # (her own copy: a mod's mesh can come in our shader, and every pilot shares it)
@@ -520,10 +519,11 @@ static func _paint_suit(on: Array, mask: Texture2D, col: Color, plain: bool) -> 
 		sm.set_shader_parameter("suit", col)
 
 
-static func _albedo_of(m: Material) -> Texture2D:
-	if m is BaseMaterial3D:
-		return (m as BaseMaterial3D).albedo_texture
-	return (m as ShaderMaterial).get_shader_parameter("albedo_tex") as Texture2D if m is ShaderMaterial else null
+## Whether a mask has the size of a surface's texture. Never an eye's.
+static func _fits(mi: MeshInstance3D, s: int, mask: Texture2D) -> bool:
+	var m := mi.get_active_material(s)
+	var tex: Texture2D = m.get_shader_parameter("albedo_tex") if m is ShaderMaterial else m.albedo_texture if m is BaseMaterial3D else null
+	return tex != null and tex.get_size() == mask.get_size() and not _eye_part(mi, s)
 
 
 ## A suit's own material in shaders/set4_suit.gdshader, which draws it the same; null if it has something that shader doesn't

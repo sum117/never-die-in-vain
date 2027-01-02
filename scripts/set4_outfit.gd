@@ -73,13 +73,9 @@ static func _wear_suit(p: Set4Pilot, look: Dictionary) -> bool:
 		for m: MeshInstance3D in body:
 			_leave_out(m, p._sk, PARTS.keys(), WAIST[Set4Pilot.FIT.body_of(look)])
 	var put := _put(p, ps)
-	var mask := Mods.picture("%s/masks/%s_suit.png" % [path.get_base_dir(), path.get_file().get_basename()])
+	var mask := Mods.picture(hardsuit(look).get("suit_mask", {}).get(Set4Pilot.FIT.body_of(look), ""))
 	if mask != null and p.trim != Color():
-		var on := []
-		for m: MeshInstance3D in put:
-			for s in m.mesh.get_surface_count():
-				on.append([m, s])
-		Set4Pilot._paint_suit(on, mask, p.trim, true)
+		Set4Pilot._paint_suit(_surfaces(put), mask, p.trim, true)
 	return jacket_over(look, p._path.get_file())
 
 
@@ -121,6 +117,20 @@ static func suit(look: Dictionary, path: String) -> String:
 		return ""
 	var own := under_jacket(item, body) if slim else ""
 	return own if own != "" else item.models[body]
+
+
+static func _surfaces(meshes: Array) -> Array:
+	var out := []
+	for m: MeshInstance3D in meshes:
+		for s in m.mesh.get_surface_count():
+			out.append([m, s])
+	return out
+
+
+## Whether a picture can be the mask for the SUIT colour on a hardsuit: it has the size of one of its textures.
+static func masked(src: Node, path: String) -> bool:
+	var mask := Mods.picture(path)
+	return mask != null and _surfaces(src.find_children("*", "MeshInstance3D", true, false)).any(func(o): return Set4Pilot._fits(o[0], o[1], mask))
 
 
 ## An item's meshes on the pilot's skeleton.

@@ -142,7 +142,7 @@ static func _cuts(it: Dictionary) -> bool:
 
 
 ## An outfit's or a garment's models, one for each body, those that are there; the parts it "covers", and whether "jackets" go over it, as said or the usual.
-## A hardsuit takes the place of the whole suit, and can have models of its own "under_jacket" (Set4Outfit.under_jacket).
+## A hardsuit takes the place of the whole suit, and can have models of its own "under_jacket" (Set4Outfit.under_jacket) and a "suit_mask".
 static func _outfit(it: Dictionary) -> bool:
 	it.models = _bodies(it, "models")
 	if it.models.is_empty():
@@ -155,6 +155,8 @@ static func _outfit(it: Dictionary) -> bool:
 			if not it.models.has(body):
 				_note(it, "under_jacket", "under_jacket \"%s\" needs a model in \"models\" too: left out" % body)
 				it.under_jacket.erase(body)
+		it.suit_mask = _bodies(it, "suit_mask", func(path):
+			return path is String and path.get_extension().to_lower() in Mods.RAW_IMG and (ResourceLoader.exists(path) or FileAccess.file_exists(path)))
 	elif not it.has("jackets"):
 		it.jackets = not it.slot in ["outfit", "top"]
 	var known: Array = Set4Pilot.OUTFIT.PARTS.keys()
@@ -164,15 +166,15 @@ static func _outfit(it: Dictionary) -> bool:
 	return true
 
 
-## The models in an item's field, by body, that are there.
-static func _bodies(it: Dictionary, key: String) -> Dictionary:
+## The models in an item's field, by body, that are there; or other files, by how to see that.
+static func _bodies(it: Dictionary, key: String, there := _there) -> Dictionary:
 	var out := {}
 	if it.has(key) and not it[key] is Dictionary:
 		_note(it, key, "\"%s\" must be an object with \"female\" or \"male\": left out" % key)
 	for body: String in (it[key] if it.get(key) is Dictionary else {}):
 		if not Set4Pilot.PREFIX.has(body):
 			_note(it, key, "\"%s\" can hold \"female\" and \"male\", not \"%s\": left out" % [key, _short(body)])
-		elif not _there(it[key][body]):
+		elif not there.call(it[key][body]):
 			_note(it, key, "%s \"%s\": %s isn't there: left out" % [key, body, _short(it[key][body])], _short(it[key][body]))
 		else:
 			out[body] = it[key][body]
@@ -202,6 +204,8 @@ static func opens(it: Dictionary, field: String, part := "") -> bool:
 			why = Set4Pilot.OUTFIT.misfit(n, part) if it.slot in Set4Pilot.OUTFIT.COVERS else ""
 			if it.slot == "jacket" and n.find_children("jacket*", "MeshInstance3D", true, false).is_empty():
 				why = "has no mesh named \"jacket..\""
+			if why == "" and it.slot == "hardsuit" and it.get("suit_mask", {}).has(part) and not Set4Pilot.OUTFIT.masked(n, it.suit_mask[part]):
+				_note(it, "suit_mask", "suit_mask \"%s\": %s isn't a picture of the size of a texture in %s: not used on it" % [part, _short(it.suit_mask[part]), _short(path)], _short(it.suit_mask[part]))
 		if n != null:
 			n.free()
 		_opened[key] = why == ""

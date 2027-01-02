@@ -562,10 +562,11 @@ func _entries() -> void:
 	var mixed: Dictionary = GOOD.merged({"covers": ["arms", "torso", "arms"]}, true)
 	_ok(Cos._usable(mixed) and mixed.covers == GOOD.covers, "the covered parts in one order: %s" % [mixed.covers])
 	for v in WRONG + [UNDER]:  # (what a hardsuit has of its own, and what it hasn't)
-		for k in ["under_jacket", "jackets", "covers"]:
+		for k in ["under_jacket", "jackets", "covers", "suit_mask"]:
 			var suit: Dictionary = GOOD.merged({"id": "w_suit", "slot": "hardsuit", k: v}, true).duplicate(true)
 			var broken: bool = k == "under_jacket" and v is Dictionary and v.get("female") in [HAT, PICTURE]
-			_ok(Cos._usable(suit) and suit.covers == [] and suit.under_jacket == (v if k == "under_jacket" and (broken or v is Dictionary and v == UNDER) else {}) and suit.has("jackets") == (k != "jackets" or v is bool), "a hardsuit's %s = %s: %s" % [k, v, suit])
+			_ok(Cos._usable(suit) and suit.covers == [] and suit.under_jacket == (v if k == "under_jacket" and (broken or v is Dictionary and v == UNDER) else {}) and suit.has("jackets") == (k != "jackets" or v is bool)
+				and suit.suit_mask == ({"female": PICTURE} if k == "suit_mask" and v is Dictionary and is_same(v.get("female"), PICTURE) else {}), "a hardsuit's %s = %s: %s" % [k, v, suit])
 			Cos._items["w_suit"] = suit
 			_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "jacket_varsity"}}, DIR + "msf_bob.glb")
 			_ok(_outfit().size() == 2, "a hardsuit with %s = %s isn't on" % [k, v])
