@@ -26,7 +26,6 @@ func _run() -> void:
 	S4 = load("res://scripts/set4_pilot.gd")
 	# no mask: every shipped pilot keeps the materials she has
 	for f in DirAccess.get_files_at(DIR):
-		f = f.trim_suffix(".import")
 		if not f.ends_with(".glb") or _has_mask(f.get_basename()) or not _rigged(f):
 			continue
 		var p = _pilot(f)

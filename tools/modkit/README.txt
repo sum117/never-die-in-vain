@@ -272,8 +272,9 @@ to change a look everywhere (every hairstyle of the female casual outfit, say) r
     such mesh the body's (there every mesh of the model with a texture of that size takes the mask, but for hair, jacket, eye
     and iris ones). A mask of another size isn't used, and a suit of the same size but another layout needs a mask of its own.
     With no mask the suit keeps its own colours. So does a "suit" mesh that is see-through or unlit, or uses vertex colours, an
-    occlusion texture or a moved or scaled texture (cutouts are fine). Lights that glow need a "suit" mesh: a suit painted on
-    the body has no glow. The PILOT COMMS picture can't colour a suit that is in one mesh with the head.
+    occlusion texture or a moved or scaled texture (cutouts are fine). Lights that glow need a "suit" mesh: in the base and on
+    the field a suit painted on the body has no glow. The PILOT COMMS picture colours one painted on the body only if its
+    material has none of the above and the head is a mesh of its own.
     A plain .png works. If you import it in Godot instead, turn on Mipmaps > Generate, or thin lines flicker at a distance.
   * Eyes of their own: a mesh or a material whose name begins with "eye" (eye_white, eye_lash ..) or "iris" keeps its own
     material: the skin colour leaves it alone. An "iris" one takes the player's eye colour (multiplied with its texture, so
