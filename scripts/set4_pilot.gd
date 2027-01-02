@@ -402,6 +402,8 @@ func _skin_mats() -> Array:
 	var out := []
 	for m in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
+		if String(mi.name).to_lower().begins_with("suit"):  # (no skin and no eyes on it: as set_skin)
+			continue
 		for s in mi.mesh.get_surface_count():
 			var sm := mi.get_surface_override_material(s) as ShaderMaterial
 			if sm != null and sm.shader == SKIN_SHADER:
@@ -426,8 +428,9 @@ func _iris_mask() -> Texture2D:
 
 ## The suit's trim and lights in this colour, where the model's mask is white (_suit_mask; none: as built). The mask lies on
 ## the "suit*" mesh of a model that has one (the hardsuit's palette), else on the body. A surface whose texture has another
-## size keeps its material: the mask was drawn for another one (a mod's suit under the game's mask).
-func set_suit(col: Color) -> void:
+## size keeps its material: the mask was drawn for another one (a mod's suit under the game's mask). `own_look`: a body
+## that set_skin never sees (PILOT COMMS) is drawn on as it was, not in the skin's shader.
+func set_suit(col: Color, own_look := false) -> void:
 	var mask := _suit_mask()
 	if mask == null:
 		return
@@ -454,8 +457,8 @@ func set_suit(col: Color) -> void:
 		if m is ShaderMaterial:
 			sm = m.duplicate()  # (her own copy: a mod's mesh can come in our shader, and every pilot shares it)
 		else:
-			sm = _suit_material(m as BaseMaterial3D) if has_mesh else _skin_material(m as BaseMaterial3D)
-		if sm == null or not (sm.shader == SKIN_SHADER or sm.shader in _suit_shaders.values()):
+			sm = _suit_material(m as BaseMaterial3D) if has_mesh or own_look else _skin_material(m as BaseMaterial3D)
+		if sm == null or not (sm.shader in [SKIN_SHADER, SUIT_SHADER] or sm.shader in _suit_shaders.values()):
 			continue
 		mi.set_surface_override_material(o[1], sm)
 		sm.set_shader_parameter("suit_mask", mask)

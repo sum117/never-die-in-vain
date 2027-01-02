@@ -62,7 +62,7 @@ func finish(look: Dictionary) -> void:
 		Set4Pilot._hair_lum.merge(_lums)
 		painter.set_hair_tint(Color(tint))
 	if look.has("suit"):
-		painter.set_suit(Chibi._col(look["suit"], Color("#c8322e")))
+		painter.set_suit(Chibi._col(look["suit"], Color("#c8322e")), true)
 	painter.model = null
 	painter.free()
 

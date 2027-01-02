@@ -146,8 +146,8 @@ func _run() -> void:
 		else:
 			_ok(_tinted(p).size() == 1 and String(k[1]) in (_tinted(p)[0][1] as ShaderMaterial).shader.code.get_slice("shader_type", 0).get_slice("//", 0), k[0] + ": lost")
 	var orm := ORMMaterial3D.new()
-	orm.albedo_texture = (p.model.find_children("suit*", "MeshInstance3D", true, false)[0].mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
-	p.model.find_children("suit*", "MeshInstance3D", true, false)[0].set_surface_override_material(0, orm)
+	orm.albedo_texture = (_suit_of(p).mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+	_suit_of(p).set_surface_override_material(0, orm)
 	p.set_suit(Color.GREEN)
 	_ok(orm in _mats(p), "an ORM material is changed")
 	_suit_with(p, func(m):
@@ -158,6 +158,17 @@ func _run() -> void:
 	var had_sm: ShaderMaterial = _tinted(p)[0][1]
 	_ok(is_equal_approx(had_sm.get_shader_parameter("normal_scale"), 0.3) and is_equal_approx(had_sm.get_shader_parameter("cutoff"), 0.7)
 		and had_sm.get_shader_parameter("albedo") == Color.GRAY, "the normal's strength, the cutout's edge or the colour is lost")
+	# a suit that comes in one of our shaders takes the suit's colour, never the eyes'
+	_mask("hsd_pixie", Vector2i(128, 64))
+	for sh in [S4.SUIT_SHADER, S4.SKIN_SHADER]:
+		for first in ["set_suit", "set_eyes"]:
+			_suit_with(p, func(_m): pass)
+			var ours := S4._as_shader(_suit_of(p).get_active_material(0), sh) as ShaderMaterial
+			_suit_of(p).set_surface_override_material(0, ours)
+			p.call(first, Color.BLUE)
+			p.call("set_eyes" if first == "set_suit" else "set_suit", Color.BLUE)
+			var now := _suit_of(p).get_active_material(0) as ShaderMaterial
+			_ok(_tinted(p).size() == 1 and now != ours and now.get_shader_parameter("has_iris") == null, "a suit in our shader, %s first" % first)
 	# a surface named for the eyes takes their colour, whichever is set first
 	for first in ["set_suit", "set_eyes"]:
 		_suit_with(p, func(m): m.resource_name = "iris_blue", true)
@@ -176,6 +187,18 @@ func _run() -> void:
 	_ok(face.prepare(0, {"body": "female", "suit": "#2c6ac0"}, load(DIR + "hsd_ponytail.glb")), "PILOT COMMS has no face")
 	face.finish({"body": "female", "suit": "#2c6ac0"})
 	_ok(_tinted(face).size() == 1 and _tinted(face)[0][1].get_shader_parameter("suit") == Color("#2c6ac0"), "PILOT COMMS: not in the suit's colour")
+	face.model.free()
+	# the same with a suit painted on the body: nobody re-tones a skin there, so it keeps all of its own material
+	face = load("res://scripts/pilot_comms/face.gd").new()
+	face.prepare(0, {"body": "female", "suit": "#2c6ac0"}, load(DIR + "hsd_ponytail.glb"))
+	var torso: MeshInstance3D = face.model.find_children("suit*", "MeshInstance3D", true, false)[0]
+	torso.name = "Torso"
+	var dyed := torso.mesh.surface_get_material(0).duplicate() as BaseMaterial3D
+	dyed.albedo_color = Color.RED
+	torso.set_surface_override_material(0, dyed)
+	face.finish({"body": "female", "suit": "#2c6ac0"})
+	_ok(_tinted(face).size() == 1 and _tinted(face)[0][0] == torso and _tinted(face)[0][1].get_shader_parameter("albedo") == Color.RED
+		and _tinted(face)[0][1].get_shader_parameter("glow_tex") == dyed.emission_texture, "PILOT COMMS: a body's own material is lost")
 	face.model.free()
 	# a mod's zip with a plain .png in it
 	var zip := "user://set4_suit_test.zip"
@@ -226,9 +249,13 @@ func _pilot(f: String):
 	return p
 
 
+func _suit_of(p) -> MeshInstance3D:
+	return p.model.find_children("suit*", "MeshInstance3D", true, false)[0]
+
+
 ## The suit mesh of this pilot in its own material with something changed (named: on the mesh itself, where _eye_part looks).
 func _suit_with(p, change: Callable, named := false) -> void:
-	var mi: MeshInstance3D = p.model.find_children("suit*", "MeshInstance3D", true, false)[0]
+	var mi := _suit_of(p)
 	var m := mi.mesh.surface_get_material(0).duplicate()
 	change.call(m)
 	mi.set_surface_override_material(0, null if named else m)
