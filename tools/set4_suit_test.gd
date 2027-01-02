@@ -51,7 +51,7 @@ func _run() -> void:
 				and bm.emission_texture != null and (sm.get_shader_parameter("glow_mul") as Vector3).length() > 0.0, f + ": the suit's own material is lost")
 			_ok(sm.get_shader_parameter("has_iris") == null, f + ": the eye colour is on the suit")
 			p.set_suit(Color.RED)
-			_ok(_tinted(p).size() == 1 and sm.get_shader_parameter("suit") == Color.RED, f + ": a second colour isn't taken")
+			_ok(_tinted(p).size() == 1 and _tinted(p)[0][1].get_shader_parameter("suit") == Color.RED, f + ": a second colour isn't taken")
 		p.free()
 	# a suit painted on the body, in a jacket too; the eyes and the skin stay as chosen
 	_mask("msf", _body_tex("msf_bob.glb").get_size())
@@ -83,6 +83,7 @@ func _run() -> void:
 	blue.albedo_texture = ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
 	boots.mesh.surface_set_material(0, blue)
 	one.model.add_child(boots)
+	boots.owner = one.model
 	one.set_suit(Color.GREEN)
 	_ok(_tinted(one).size() == 1 and boots.get_active_material(0) == blue, "the suit's colour changes a mesh its mask doesn't fit")
 	one.set_eyes(Color.BLUE)
@@ -90,6 +91,28 @@ func _run() -> void:
 	one.set_skin(Color("#8a5a3c"))
 	_ok(_tinted(one).size() == 1 and _tinted(one)[0][1].get_shader_parameter("skin") == Color("#8a5a3c"), "the skin after the suit")
 	one.free()
+	# after she's dressed: what she wears keeps its own material, whatever the size of its texture
+	one = _pilot("msf_bob.glb")
+	one.wear({"body": "female", "cos": {"head": "hat_bucket", "eyes": "eye_glasses"}})
+	var hat: MeshInstance3D = one._sk.get_node("HatAt").find_children("*", "MeshInstance3D", true, false)[0]
+	var felt := hat.get_active_material(0)
+	_ok((felt as BaseMaterial3D).albedo_texture.get_size() == own.get_size(), "the hat's texture isn't of the mask's size any more: take another hat here")
+	one.set_suit(Color.GREEN)
+	_ok(_tinted(one).size() == 1 and hat.get_active_material(0) == felt, "the suit's colour is on the hat")
+	one.free()
+	# two pilots of a model that comes in our shader: each in her own colour
+	var two := [_pilot("msf_bob.glb"), _pilot("msf_bob.glb")]
+	var body: MeshInstance3D = two[0].model.find_children("Mesh*", "MeshInstance3D", true, false)[0]
+	var shared := body.mesh.duplicate()
+	shared.surface_set_material(0, S4._skin_material(body.mesh.surface_get_material(0)))
+	for t in two:
+		t.model.find_children("Mesh*", "MeshInstance3D", true, false)[0].mesh = shared
+	two[0].set_suit(Color.RED)
+	_ok(_tinted(two[0]).size() == 1 and _tinted(two[1]).is_empty(), "one pilot's suit colour is on another")
+	two[1].set_suit(Color.BLUE)
+	_ok(_tinted(two[0])[0][1].get_shader_parameter("suit") == Color.RED, "another pilot's suit colour is on the first")
+	for t in two:
+		t.free()
 	_mask("msm", Vector2i(128, 64))
 	var off = _pilot("msm_crewcut.glb")
 	off.set_suit(Color.GREEN)
@@ -142,6 +165,12 @@ func _run() -> void:
 		p.call("set_eyes" if first == "set_suit" else "set_suit", Color.BLUE)
 		_ok(_tinted(p).is_empty() and _mats(p).any(func(m): return m is BaseMaterial3D and m.albedo_color == Color.BLUE), "an iris on the suit, %s first" % first)
 	p.free()
+	# numbers no colour has, from another player
+	var odd = _pilot("hsd_bob.glb")
+	for v in [[Color(NAN, 0, 0), Color("#c8322e")], [Color(INF, 0, -INF), Color("#c8322e")], [Color(1e30, -5, 0.5), Color(1, 0, 0.5)]]:
+		odd.set_suit(v[0])
+		_ok(_tinted(odd)[0][1].get_shader_parameter("suit") == v[1], "the suit's colour isn't made safe: %s" % v[0])
+	odd.free()
 	# the PILOT COMMS picture
 	var face = load("res://scripts/pilot_comms/face.gd").new()
 	_ok(face.prepare(0, {"body": "female", "suit": "#2c6ac0"}, load(DIR + "hsd_ponytail.glb")), "PILOT COMMS has no face")

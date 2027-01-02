@@ -431,10 +431,13 @@ func set_suit(col: Color) -> void:
 	var mask := _suit_mask()
 	if mask == null:
 		return
+	col = col.clamp() if is_finite(col.r + col.g + col.b) else Color("#c8322e")  # (another player's can be any number, and it glows)
 	var on := []  # [mesh, surface]: the "suit*" meshes', or the body's
 	var body := []
 	var has_mesh := false
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.owner != model:  # (a hat, glasses, what she holds: put on her, not the model's own)
+			continue
 		var nm := String(mi.name).to_lower()
 		var is_suit := nm.begins_with("suit")
 		has_mesh = has_mesh or is_suit
@@ -446,14 +449,15 @@ func set_suit(col: Color) -> void:
 				(on if is_suit else body).append([mi, s])
 	for o: Array in on if has_mesh else body:
 		var mi: MeshInstance3D = o[0]
-		var sm := mi.get_active_material(o[1]) as ShaderMaterial
-		if sm == null:
-			var bm := mi.get_active_material(o[1]) as BaseMaterial3D
-			sm = _suit_material(bm) if has_mesh else _skin_material(bm)
-			if sm != null:
-				mi.set_surface_override_material(o[1], sm)
+		var m := mi.get_active_material(o[1])
+		var sm: ShaderMaterial
+		if m is ShaderMaterial:
+			sm = m.duplicate()  # (her own copy: a mod's mesh can come in our shader, and every pilot shares it)
+		else:
+			sm = _suit_material(m as BaseMaterial3D) if has_mesh else _skin_material(m as BaseMaterial3D)
 		if sm == null or not (sm.shader == SKIN_SHADER or sm.shader in _suit_shaders.values()):
 			continue
+		mi.set_surface_override_material(o[1], sm)
 		sm.set_shader_parameter("suit_mask", mask)
 		sm.set_shader_parameter("has_suit", true)
 		sm.set_shader_parameter("suit", col)
