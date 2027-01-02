@@ -600,6 +600,12 @@ func _entries() -> void:
 	_add({"id": "w_casual", "name": "Z", "slot": "jacket", "tier": "starter", "cuts": {"master_": JACKET}})
 	_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, S4.path_for({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, "hardsuit"))
 	_ok(_outfit().size() == 2 and Cos._opened.keys().all(func(k): return k[1] != "under_jacket"), "opened for a jacket that isn't worn: %s" % [Cos._opened.keys()])
+	# (a suit that no jacket goes over: the jacket isn't read either, in any cut)
+	Cos._items["w_suit"].jackets = false
+	Cos._items["w_casual"].cuts = {"msf_": HAT, "hsd_": HAT}
+	Cos._opened.clear()
+	_on({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, S4.path_for({"body": "female", "cos": {"hardsuit": "w_suit", "jacket": "w_casual"}}, "hardsuit"))
+	_ok(_outfit().size() == 2 and Cos._opened.keys().all(func(k): return k[1] != "cuts"), "a jacket opened for a suit that takes none: %s" % [Cos._opened.keys()])
 	Cos._items.erase("w_suit")
 	for it in [GOOD.merged({"models": {"female": MODELS.female, "male": "res://no_such.glb"}}, true), GOOD.merged({"models": {"female": MODELS.female, "x": HAT}}, true)]:
 		it = it.duplicate(true)

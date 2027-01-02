@@ -162,10 +162,8 @@ static func path_for(look: Dictionary, outfit: String) -> String:
 	var pres: Dictionary = PREFIX["male" if male else "female"]
 	if outfit == "hardsuit":  # (the fitted medium underlayer, only under a jacket cut for it)
 		var under := _file_for(look, String(pres["mediumsuit"]), h)
-		if FIT.cut_for(FIT.jacket(look), under) != "":
-			var suit := OUTFIT.hardsuit(look)
-			if suit.is_empty() or OUTFIT.under_jacket(suit, FIT.body_of(look)) != "":
-				return DIR + under
+		if OUTFIT.jacket_over(look, under):
+			return DIR + under
 	return DIR + _file_for(look, String(pres[outfit]), h)
 
 

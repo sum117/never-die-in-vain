@@ -559,7 +559,7 @@ func shop_items() -> Array:
 			var broken := Cosmetics.broken(c)  # (a mod's, seen when it was worn or BUY was clicked, or by the MODS page)
 			out.append({"id": "cos:" + cid, "name": String(c["name"]), "tab": "CLOTHING", "cat": Cosmetics.slot_name(slot), "price": cp, "owned": Cosmetics.owned(cid),
 				"can": cp <= int(save["credits"]) and not broken, "thumb": "res://assets/wardrobe/thumbs/%s.png" % cid, "square": true,
-				"note": "Not for sale: its mod has a mistake in the model. The MODS page names it." if broken else Set4Pilot.FIT.made_for(c) + Set4Pilot.FIT.how_worn(c) + String(c.get("desc", ""))})
+				"note": "Can't be worn: its mod has a mistake in the model. The MODS page names it." if broken else Set4Pilot.FIT.made_for(c) + Set4Pilot.FIT.how_worn(c) + String(c.get("desc", ""))})
 	out.append(Gear.listing(cat, save))
 	out.append_array(SidearmT.listings(int(save["credits"])))
 	return out
